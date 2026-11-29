@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="side">
+    <div class="brand"><img src="icon.png" alt=""><span>Relay</span></div>
+    <nav id="nav" aria-label="หมวดหมู่"></nav>
+    <div class="side-foot">
+      <button class="nav" id="pairBtn"><span class="sw sw-phone"></span>จับคู่โทรศัพท์</button>
+      <div class="status" id="status"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="m-head">
+      <div><h1 id="title">ทั้งหมด</h1><p id="sub"></p></div>
+      <button class="btn" id="openFolder">เปิดโฟลเดอร์</button>
+    </header>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <section class="overlay" id="preview" hidden aria-label="ดูรูป">
+    <div class="pv-img"><img id="pvImg" alt=""></div>
+    <aside class="pv-side">
+      <h2 id="pvName"></h2>
+      <dl class="kv" id="pvMeta"></dl>
+      <button class="btn pri" id="pvCopy">คัดลอกรูป <kbd>Ctrl C</kbd></button>
+      <label for="pvMove">ย้ายไปหมวด</label>
+      <select id="pvMove"></select>
+      <button class="btn" id="pvReveal">แสดงใน Explorer</button>
+    </aside>
+    <button class="x" id="pvClose" aria-label="ปิด">✕</button>
+  </section>
+
+  <section class="overlay pair" id="pair" hidden aria-label="จับคู่โทรศัพท์">
+    <div class="pair-card">
+      <div class="qr" id="qr"></div>
+      <div class="pair-text">
+        <h2>จับคู่โทรศัพท์</h2>
+        <ol>
+          <li>ติดตั้ง Tailscale บน PC และโทรศัพท์ แล้วล็อกอินบัญชีเดียวกัน</li>
+          <li>เปิดแอป Relay บนโทรศัพท์ แตะ “สแกน QR จาก PC”</li>
+          <li>สแกนรหัสนี้ เสร็จแล้วส่งรูปได้จากทุกที่</li>
+        </ol>
+        <p class="warn" id="pairWarn" hidden></p>
+        <dl class="kv" id="pairMeta"></dl>
+        <div class="row">
+          <button class="btn" id="copyLink">คัดลอกลิงก์จับคู่</button>
+          <button class="btn pri" id="pairDone">เสร็จแล้ว</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

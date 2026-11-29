@@ -1,0 +1,27 @@
+name: Relay Android
+
+on:
+  push:
+    paths: ['relay/android/**', '.github/workflows/relay-android.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: relay/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew && ./gradlew assembleRelease --stacktrace
+      - run: mv app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/Relay.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Relay-Android
+          path: relay/android/app/build/outputs/apk/release/Relay.apk
+          if-no-files-found: error
