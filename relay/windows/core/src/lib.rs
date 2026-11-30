@@ -12,6 +12,8 @@ use std::sync::Arc;
 use std::thread;
 use std::time::UNIX_EPOCH;
 
+pub mod convert;
+
 pub const DEFAULT_PORT: u16 = 47800;
 pub const MAX_UPLOAD: usize = 200 * 1024 * 1024;
 pub const CATEGORIES: [&str; 5] = ["งาน", "ใบเสร็จ", "ไวท์บอร์ด", "ส่วนตัว", "ภาพหน้าจอ"];

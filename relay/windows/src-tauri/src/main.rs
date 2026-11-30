@@ -1,9 +1,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use relay_core::convert::{self, Kind, Target};
 use relay_core::{Config, Library, Photo, CATEGORIES};
 use serde::Serialize;
-use std::path::Path;
-use std::sync::Arc;
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
@@ -13,6 +16,124 @@ struct AppState {
     lib: Arc<Library>,
     cfg: Config,
     server_error: Option<String>,
+    /// Files Relay produced by converting; the UI may reveal or copy these.
+    converted: Arc<Mutex<HashSet<PathBuf>>>,
+    next_job: AtomicU64,
+}
+
+impl AppState {
+    fn allowed(&self, path: &str) -> Result<(), String> {
+        let p = PathBuf::from(path);
+        if self.converted.lock().unwrap().contains(&p) {
+            return Ok(());
+        }
+        self.lib.ensure_inside(&p).map_err(|e| e.to_string())
+    }
+}
+
+#[derive(Serialize)]
+struct Wheel {
+    kind: Kind,
+    /// Files in the drop that share the first file's kind (they all get converted).
+    count: usize,
+    /// Upper-case source format for the wheel's centre, e.g. "HEIC".
+    source: String,
+    targets: Vec<Target>,
+}
+
+#[derive(Serialize, Clone)]
+struct ConvertEvent {
+    job: u64,
+    name: String,
+    progress: f32,
+    done: bool,
+    output: Option<String>,
+    output_name: Option<String>,
+    error: Option<String>,
+    in_library: bool,
+}
+
+/// ffmpeg ships next to Relay.exe; fall back to one on PATH (development).
+fn ffmpeg_path() -> PathBuf {
+    let exe = if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" };
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.join(exe)))
+        .filter(|p| p.exists())
+        .unwrap_or_else(|| PathBuf::from(exe))
+}
+
+fn same_kind(paths: &[String]) -> (Kind, Vec<PathBuf>) {
+    let first = paths.iter().map(PathBuf::from).find(|p| convert::kind_of(p) != Kind::Unknown);
+    let Some(first) = first else { return (Kind::Unknown, vec![]) };
+    let kind = convert::kind_of(&first);
+    let all = paths.iter().map(PathBuf::from).filter(|p| convert::kind_of(p) == kind && p.is_file()).collect();
+    (kind, all)
+}
+
+#[tauri::command]
+fn conversion_targets(paths: Vec<String>) -> Wheel {
+    let (kind, files) = same_kind(&paths);
+    let source = files
+        .first()
+        .and_then(|p| p.extension())
+        .map(|e| e.to_string_lossy().to_uppercase())
+        .unwrap_or_default();
+    Wheel { kind, count: files.len(), source, targets: files.first().map(|p| convert::targets_for(p)).unwrap_or_default() }
+}
+
+/// Converts every file of the same kind, one after another, reporting through `convert` events.
+#[tauri::command]
+fn convert_files(app: AppHandle, state: State<AppState>, paths: Vec<String>, target: String) -> Result<usize, String> {
+    let (_, files) = same_kind(&paths);
+    if files.is_empty() {
+        return Err("ไฟล์ชนิดนี้ยังแปลงไม่ได้".into());
+    }
+    let jobs: Vec<(u64, PathBuf, Target)> = files
+        .into_iter()
+        .filter_map(|p| convert::find_target(&p, &target).map(|t| (state.next_job.fetch_add(1, Ordering::Relaxed), p, t)))
+        .collect();
+    if jobs.is_empty() {
+        return Err("ไฟล์นี้เป็นรูปแบบนั้นอยู่แล้ว".into());
+    }
+    let count = jobs.len();
+    let converted = state.converted.clone();
+    let lib = state.lib.clone();
+    std::thread::spawn(move || {
+        let ffmpeg = ffmpeg_path();
+        for (job, src, t) in jobs {
+            let name = src.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            let out = convert::output_path(&src, &t);
+            let ev = |progress: f32, done: bool, error: Option<String>| ConvertEvent {
+                job,
+                name: name.clone(),
+                progress,
+                done,
+                output: done.then(|| out.to_string_lossy().to_string()).filter(|_| error.is_none()),
+                output_name: out.file_name().map(|n| n.to_string_lossy().to_string()),
+                in_library: lib.ensure_inside(&src).is_ok(),
+                error,
+            };
+            let _ = app.emit("convert", ev(0.0, false, None));
+            let mut last = 0.0f32;
+            let result = convert::convert(&src, &t, &out, &ffmpeg, &mut |p| {
+                if p - last >= 0.02 || p >= 1.0 {
+                    last = p;
+                    let _ = app.emit("convert", ev(p, false, None));
+                }
+            });
+            match result {
+                Ok(()) => {
+                    converted.lock().unwrap().insert(out.clone());
+                    let _ = app.emit("convert", ev(1.0, true, None));
+                }
+                Err(e) => {
+                    let _ = app.emit("convert", ev(0.0, true, Some(e.to_string())));
+                }
+            }
+        }
+    });
+    Ok(count)
 }
 
 #[derive(Serialize)]
@@ -64,7 +185,7 @@ fn move_photo(state: State<AppState>, path: String, category: String) -> Result<
 
 #[tauri::command]
 fn copy_image(state: State<AppState>, path: String) -> Result<(), String> {
-    state.lib.ensure_inside(Path::new(&path)).map_err(|e| e.to_string())?;
+    state.allowed(&path)?;
     let img = image::open(&path)
         .map_err(|_| "รูปแบบไฟล์นี้คัดลอกเป็นรูปไม่ได้ ลองเปิดใน Explorer แทน".to_string())?
         .to_rgba8();
@@ -82,7 +203,7 @@ fn copy_image(state: State<AppState>, path: String) -> Result<(), String> {
 fn reveal(state: State<AppState>, path: Option<String>) -> Result<(), String> {
     let target = match &path {
         Some(p) => {
-            state.lib.ensure_inside(Path::new(p)).map_err(|e| e.to_string())?;
+            state.allowed(p)?;
             p.clone()
         }
         None => state.lib.root().to_string_lossy().to_string(),
@@ -146,7 +267,13 @@ fn main() {
                 }
                 Err(e) => Some(format!("เปิดพอร์ต {} ไม่ได้: {e}", cfg.port)),
             };
-            app.manage(AppState { lib, cfg, server_error });
+            app.manage(AppState {
+                lib,
+                cfg,
+                server_error,
+                converted: Arc::new(Mutex::new(HashSet::new())),
+                next_job: AtomicU64::new(1),
+            });
 
             {
                 use tauri_plugin_autostart::ManagerExt;
@@ -195,7 +322,9 @@ fn main() {
             pairing,
             move_photo,
             copy_image,
-            reveal
+            reveal,
+            conversion_targets,
+            convert_files
         ])
         .run(tauri::generate_context!())
         .expect("error while running Relay");
