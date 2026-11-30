@@ -1,6 +1,6 @@
 [package]
 name = "relay"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2021"
 description = "Relay: receive photos from your phone"
 
@@ -13,6 +13,8 @@ tauri = { version = "2", features = ["tray-icon", "protocol-asset"] }
 tauri-plugin-notification = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-autostart = "2"
+tauri-plugin-updater = "2"
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 arboard = "3"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }

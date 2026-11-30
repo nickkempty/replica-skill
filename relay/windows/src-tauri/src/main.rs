@@ -230,6 +230,43 @@ fn reveal(state: State<AppState>, path: Option<String>) -> Result<(), String> {
     Ok(())
 }
 
+#[derive(Serialize)]
+struct UpdateInfo {
+    version: String,
+    current: String,
+    notes: Option<String>,
+}
+
+/// Asks GitHub Releases whether a newer, correctly signed Relay exists.
+#[tauri::command]
+async fn check_update(app: AppHandle) -> Result<Option<UpdateInfo>, String> {
+    use tauri_plugin_updater::UpdaterExt;
+    let update = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
+    Ok(update.map(|u| UpdateInfo { version: u.version.clone(), current: u.current_version.clone(), notes: u.body.clone() }))
+}
+
+/// Downloads and installs the update (reporting `update-progress`), then restarts Relay.
+#[tauri::command]
+async fn install_update(app: AppHandle) -> Result<(), String> {
+    use tauri_plugin_updater::UpdaterExt;
+    let Some(update) = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())? else {
+        return Ok(());
+    };
+    let handle = app.clone();
+    let mut received: u64 = 0;
+    update
+        .download_and_install(
+            move |chunk, total| {
+                received += chunk as u64;
+                let _ = handle.emit("update-progress", (received, total));
+            },
+            || {},
+        )
+        .await
+        .map_err(|e| format!("อัปเดตไม่สำเร็จ: {e}"))?;
+    app.restart();
+}
+
 fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.show();
@@ -242,6 +279,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--hidden"]),
@@ -324,7 +362,9 @@ fn main() {
             copy_image,
             reveal,
             conversion_targets,
-            convert_files
+            convert_files,
+            check_update,
+            install_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running Relay");

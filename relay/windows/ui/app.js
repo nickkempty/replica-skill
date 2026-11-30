@@ -390,3 +390,63 @@ $('#grid').addEventListener('click', (e) => {
   const d = e.target.closest('[data-d]');
   if (d) invoke('reveal', { path: doneList[+d.dataset.d].output });
 });
+
+
+// ---------- in-app updates ----------
+
+let pendingUpdate = null;
+
+function renderUpdate(state, extra = {}) {
+  const box = $('#update');
+  const u = pendingUpdate;
+  if (!u || state === 'hidden') { box.hidden = true; return; }
+  box.hidden = false;
+  if (state === 'ready') {
+    const notes = (u.notes || '').trim();
+    box.innerHTML = `<h3>มีอัปเดตใหม่</h3>
+      <p>เวอร์ชัน ${esc(u.version)} · ตอนนี้ใช้ ${esc(u.current)}</p>
+      ${notes ? `<p class="notes">${esc(notes)}</p>` : ''}
+      <button class="btn pri" id="updNow">อัปเดตเลย</button>
+      <button class="later" id="updLater">ไว้ทีหลัง</button>`;
+    $('#updNow').onclick = installUpdate;
+    $('#updLater').onclick = () => renderUpdate('hidden');
+  } else if (state === 'downloading') {
+    const pct = extra.total ? Math.round((extra.got / extra.total) * 100) : null;
+    box.innerHTML = `<h3>กำลังอัปเดต</h3><p>${pct === null ? 'กำลังดาวน์โหลด…' : `ดาวน์โหลด ${pct}%`}</p><i style="--p:${pct === null ? 0.1 : pct / 100}"></i>`;
+  } else if (state === 'installing') {
+    box.innerHTML = `<h3>กำลังติดตั้ง</h3><p>Relay จะปิดแล้วเปิดใหม่เองในไม่กี่วินาที</p><i style="--p:1"></i>`;
+  } else if (state === 'error') {
+    box.innerHTML = `<h3>อัปเดตไม่สำเร็จ</h3><p>${esc(extra.message || '')}</p><button class="btn" id="updNow">ลองอีกครั้ง</button>`;
+    $('#updNow').onclick = installUpdate;
+  }
+}
+
+async function checkUpdate() {
+  try {
+    const u = await invoke('check_update');
+    if (u && (!pendingUpdate || pendingUpdate.version !== u.version)) {
+      pendingUpdate = u;
+      renderUpdate('ready');
+    }
+  } catch {
+    // offline or no release yet: try again later, quietly
+  }
+}
+
+async function installUpdate() {
+  renderUpdate('downloading', {});
+  try {
+    await invoke('install_update');
+  } catch (e) {
+    renderUpdate('error', { message: String(e) });
+  }
+}
+
+listen('update-progress', (e) => {
+  const [got, total] = e.payload;
+  if (total && got >= total) renderUpdate('installing');
+  else renderUpdate('downloading', { got, total });
+});
+
+setTimeout(checkUpdate, 4000);
+setInterval(checkUpdate, 6 * 60 * 60 * 1000);

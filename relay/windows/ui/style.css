@@ -95,6 +95,17 @@ kbd { font: 11px var(--font); opacity: .75; }
 .toast b { display: block; font-size: 13px; }
 .toast span { font-size: 12px; color: var(--muted); }
 
+/* ---------- update card ---------- */
+.update { margin: 0 2px 8px; padding: 14px; border-radius: 14px; background: var(--accent-soft); display: grid; gap: 6px; animation: fade .3s; }
+.update h3 { margin: 0; font: 600 14px var(--display); color: var(--accent); display: flex; align-items: center; gap: 8px; }
+.update h3::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+.update p { margin: 0; font-size: 12px; color: var(--muted); }
+.update .notes { color: var(--fg); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.update .btn { margin-top: 4px; padding: 8px 12px; }
+.update i { height: 4px; border-radius: 2px; background: var(--surface); position: relative; overflow: hidden; margin-top: 4px; }
+.update i::before { content: ""; position: absolute; inset: 0; width: calc(var(--p) * 100%); background: var(--accent); transition: width .2s; }
+.update .later { border: 0; background: none; color: var(--muted); font-size: 12px; padding: 2px; justify-self: center; }
+
 /* ---------- conversion wheel ---------- */
 .sw-conv { background: #7b6cf6; }
 .scrim { position: fixed; inset: 0; z-index: 30; }
