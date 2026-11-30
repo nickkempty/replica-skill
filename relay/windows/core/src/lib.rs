@@ -356,7 +356,11 @@ fn handle(req: &mut tiny_http::Request, lib: &Library, token: &str, pc: &str, on
         return json(401, json!({"error": "unauthorized"}));
     }
     match (req.method().clone(), path) {
-        (Method::Get, "/api/ping") => json(200, json!({"app": "relay", "name": pc, "categories": CATEGORIES})),
+        // `hosts` lets a phone paired before Tailscale was set up learn the Tailscale address later.
+        (Method::Get, "/api/ping") => json(
+            200,
+            json!({"app": "relay", "name": pc, "categories": CATEGORIES, "hosts": candidate_hosts()}),
+        ),
         (Method::Post, "/api/upload") => {
             let q: HashMap<String, String> = form_urlencoded::parse(query.as_bytes()).into_owned().collect();
             let category = q.get("category").cloned().unwrap_or_else(|| CATEGORIES[0].to_string());
@@ -460,6 +464,7 @@ mod tests {
             .map(|s| serde_json::from_str(&s).unwrap())
             .unwrap();
         assert_eq!(ping["name"], "TEST");
+        assert!(ping["hosts"].is_array());
 
         let url = format!("{base}/api/upload?category=%E0%B9%83%E0%B8%9A%E0%B9%80%E0%B8%AA%E0%B8%A3%E0%B9%87%E0%B8%88&name=r.jpg");
         let r = ureq::post(&url).set("Authorization", "Bearer secret").send_bytes(b"jpegbytes").unwrap();

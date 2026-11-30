@@ -71,6 +71,12 @@ class Prefs(ctx: Context) {
     }
 }
 
+/** Tailscale hands out addresses from 100.64.0.0/10. */
+fun isTailscale(host: String): Boolean {
+    val p = host.split('.').mapNotNull { it.toIntOrNull() }
+    return p.size == 4 && p[0] == 100 && p[1] in 64..127
+}
+
 data class Payload(val name: String, val mime: String, val bytes: ByteArray)
 
 class PcClient(private val prefs: Prefs) {
@@ -91,8 +97,7 @@ class PcClient(private val prefs: Prefs) {
                     .header("Authorization", "Bearer ${prefs.token}").build()
                 http.newCall(req).execute().use { r ->
                     if (r.isSuccessful) {
-                        runCatching { JSONObject(r.body!!.string()).optString("name") }
-                            .getOrNull()?.takeIf { it.isNotBlank() }?.let { prefs.pcName = it }
+                        runCatching { learn(JSONObject(r.body!!.string()), host) }
                         return host
                     }
                 }
@@ -100,6 +105,21 @@ class PcClient(private val prefs: Prefs) {
             }
         }
         return null
+    }
+
+    /**
+     * Keeps the saved addresses current: the PC reports its addresses (Tailscale first),
+     * so a phone paired on Wi-Fi alone starts working over Tailscale after one Wi-Fi contact.
+     */
+    private fun learn(info: JSONObject, reached: String) {
+        info.optString("name").takeIf { it.isNotBlank() }?.let { prefs.pcName = it }
+        val arr = info.optJSONArray("hosts") ?: return
+        val fromPc = (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }
+        if (fromPc.isEmpty()) return
+        val merged = (fromPc + reached + prefs.hosts).distinct()
+            .sortedBy { if (isTailscale(it)) 0 else 1 }
+            .take(8)
+        if (merged != prefs.hosts) prefs.hosts = merged
     }
 
     /** Blocking. Throws IOException on any failure. */

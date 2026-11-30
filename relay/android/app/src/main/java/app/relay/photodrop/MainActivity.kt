@@ -367,6 +367,13 @@ fun HomeScreen(prefs: Prefs, onUnpair: () -> Unit) {
                     "ที่อยู่: ${prefs.hosts.joinToString(", ")} · พอร์ต ${prefs.port}",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (prefs.hosts.none { isTailscale(it) }) {
+                    Text(
+                        "ยังไม่มีที่อยู่ Tailscale ของ PC จึงส่งได้เฉพาะ Wi‑Fi เดียวกัน " +
+                            "เปิด Tailscale บน PC แล้วต่อ Wi‑Fi เดียวกันครั้งหนึ่ง แอปจะอัปเดตที่อยู่ให้เอง",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 OutlinedButton(onClick = {
                     scope.launch {
                         val ok = withContext(Dispatchers.IO) { PcClient(prefs).ping() != null }

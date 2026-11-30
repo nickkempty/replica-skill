@@ -17,7 +17,7 @@
 
 1. **ติดตั้ง Tailscale** บน PC และบน S26 Ultra แล้วล็อกอินบัญชีเดียวกันทั้งสองเครื่อง
 2. **ดาวน์โหลดไฟล์ติดตั้ง** จาก GitHub → แท็บ **Actions** → เลือก run ล่าสุดที่สำเร็จ → ส่วน **Artifacts**
-   - `Relay-Windows-Setup` → แตกไฟล์ zip แล้วรัน `Relay_1.0.0_x64-setup.exe`
+   - `Relay-Windows-Setup` → แตกไฟล์ zip แล้วรัน `Relay_1.0.1_x64-setup.exe`
    - `Relay-Android` → แตกไฟล์ zip แล้วส่ง `Relay.apk` เข้าโทรศัพท์และติดตั้ง (ต้องอนุญาต "ติดตั้งแอปที่ไม่รู้จัก" ให้แอปที่ใช้เปิดไฟล์)
 3. **เปิด Relay บน PC** ครั้งแรก Windows อาจถามเรื่อง Firewall ให้กด **อนุญาต** (Private networks)
 4. **จับคู่**: เปิด Relay บนโทรศัพท์ → **สแกน QR จาก PC** → สแกน QR บนหน้าจอ PC
