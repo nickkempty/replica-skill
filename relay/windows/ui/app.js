@@ -389,6 +389,18 @@ function sector(i, n) {
   return `M ${p(R_OUT, a0)} A ${R_OUT} ${R_OUT} 0 0 1 ${p(R_OUT, a1)} L ${p(R_IN, a1)} A ${R_IN} ${R_IN} 0 0 0 ${p(R_IN, a0)} Z`;
 }
 
+// Each slice gets its own shade along the YeetFlip gradient: blue → periwinkle → purple → lavender-pink.
+const WHEEL_STOPS = [[0x3d, 0x9c, 0xf0], [0x5f, 0x8e, 0xf0], [0x7f, 0x84, 0xec], [0x9b, 0x76, 0xec], [0xb0, 0x6c, 0xe6], [0xcb, 0x7c, 0xd8]];
+function wheelColor(i, n) {
+  const t = n <= 1 ? 0 : i / (n - 1);
+  const f = t * (WHEEL_STOPS.length - 1);
+  const k = Math.min(Math.floor(f), WHEEL_STOPS.length - 2);
+  const u = f - k;
+  return WHEEL_STOPS[k].map((c, j) => Math.round(c + (WHEEL_STOPS[k + 1][j] - c) * u));
+}
+const rgb = (c) => `rgb(${c.join(',')})`;
+const deeper = (c) => c.map((v, j) => Math.round(v * 0.8 + [0x1c, 0x1a, 0x27][j] * 0.2)); // resting shade
+
 function renderWheel() {
   const w = wheel;
   const n = w.targets.length;
@@ -398,20 +410,23 @@ function renderWheel() {
       const r = (R_IN + R_OUT) / 2 + 4;
       const x = (r * Math.cos(mid)).toFixed(1);
       const y = (r * Math.sin(mid)).toFixed(1);
-      return `<g class="slice ${w.hover === i ? 'hot' : ''}">
-        <path d="${sector(i, n)}"></path>
+      const c = wheelColor(i, n);
+      const hot = w.hover === i;
+      const push = hot ? `translate(${(9 * Math.cos(mid)).toFixed(1)}px, ${(9 * Math.sin(mid)).toFixed(1)}px)` : 'none';
+      return `<g class="slice ${hot ? 'hot' : ''}" style="transform:${push}">
+        <path d="${sector(i, n)}" style="fill:${rgb(hot ? c : deeper(c))}"></path>
         <text x="${x}" y="${t.sub ? +y - 4 : +y + 6}" class="lb">${esc(t.label)}</text>
         ${t.sub ? `<text x="${x}" y="${+y + 14}" class="sb2">${esc(t.sub)}</text>` : ''}
       </g>`;
     })
     .join('');
   const hov = w.hover >= 0 ? w.targets[w.hover] : null;
-  $('#wheel').innerHTML = `<svg viewBox="-180 -180 360 360" role="menu" aria-label="แปลงไฟล์เป็น">
-    <defs><linearGradient id="hot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#419fed"/><stop offset=".55" stop-color="#7f84ec"/><stop offset="1" stop-color="#ab6ceb"/></linearGradient></defs>
+  const hovColor = hov ? rgb(wheelColor(w.hover, n)) : 'rgba(255,255,255,.6)';
+  $('#wheel').innerHTML = `<svg viewBox="-190 -190 380 380" role="menu" aria-label="แปลงไฟล์เป็น">
     ${slices}
-    <circle r="${R_IN - 6}" class="hub"></circle>
+    <circle r="${R_IN - 6}" class="hub" style="${hov ? `stroke:${hovColor}` : ''}"></circle>
     <text y="2" class="c1">${w.count} ${esc(w.source)}</text>
-    <text y="24" class="c2">${hov ? '→ ' + esc(hov.label + (hov.sub ? ' ' + hov.sub : '')) : w.dragging ? 'วางบนรูปแบบที่ต้องการ' : 'เลือกรูปแบบ'}</text>
+    <text y="24" class="c2" style="fill:${hovColor}">${hov ? '→ ' + esc(hov.label + (hov.sub ? ' ' + hov.sub : '')) : w.dragging ? 'วางบนรูปแบบที่ต้องการ' : 'เลือกรูปแบบ'}</text>
   </svg>`;
   $('#wheel').style.left = w.cx + 'px';
   $('#wheel').style.top = w.cy + 'px';

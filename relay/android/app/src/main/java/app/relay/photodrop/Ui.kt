@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -252,6 +253,16 @@ fun DeviceStrip(
 
 // ---------- conversion wheel ----------
 
+/** Each slice's own shade along the YeetFlip gradient: blue → periwinkle → purple → lavender-pink. */
+private val WheelStops = listOf(Color(0xFF3D9CF0), Color(0xFF5F8EF0), Color(0xFF7F84EC), Color(0xFF9B76EC), Color(0xFFB06CE6), Color(0xFFCB7CD8))
+
+fun wheelColor(i: Int, n: Int): Color {
+    val t = if (n <= 1) 0f else i.toFloat() / (n - 1)
+    val f = t * (WheelStops.size - 1)
+    val k = minOf(f.toInt(), WheelStops.size - 2)
+    return lerp(WheelStops[k], WheelStops[k + 1], f - k)
+}
+
 /** What the wheel converts and where it sits (root coordinates, px). */
 class WheelState(val uris: List<Uri>, val count: Int, val source: String, val targets: List<Target>, center: Offset) {
     var center by mutableStateOf(center)
@@ -309,29 +320,37 @@ fun ConvertWheel(state: WheelState, onPick: (Target) -> Unit, onDismiss: () -> U
             val ri = R_IN.toPx() * pop.value
             val n = state.targets.size
             val sweep = 360f / n
-            state.targets.forEachIndexed { i, t ->
+            // draw resting slices first, the highlighted one last so its pop-out sits on top
+            val order = state.targets.indices.sortedBy { if (it == state.hover) 1 else 0 }
+            for (i in order) {
+                val t = state.targets[i]
+                val hot = state.hover == i
                 val start = -90f - sweep / 2 + i * sweep
+                val mid = Math.toRadians((start + sweep / 2).toDouble())
+                val push = if (hot) 9 * density else 0f
+                val cc = Offset(c.x + (push * cos(mid)).toFloat(), c.y + (push * sin(mid)).toFloat())
                 val path = Path().apply {
-                    arcTo(Rect(c, ro), start, sweep, forceMoveTo = true)
-                    arcTo(Rect(c, ri), start + sweep, -sweep, forceMoveTo = false)
+                    arcTo(Rect(cc, ro), start, sweep, forceMoveTo = true)
+                    arcTo(Rect(cc, ri), start + sweep, -sweep, forceMoveTo = false)
                     close()
                 }
-                if (state.hover == i) drawPath(path, Brush.linearGradient(listOf(BrandBlue, BrandPeri, BrandPurple), Offset(c.x - ro, c.y - ro), Offset(c.x + ro, c.y + ro)))
-                else drawPath(path, Color(0xF51C1A27))
-                drawPath(path, Color.White.copy(alpha = 0.08f), style = Stroke(1.5f * density))
-                val mid = Math.toRadians((start + sweep / 2).toDouble())
+                val color = wheelColor(i, n)
+                drawPath(path, if (hot) color else lerp(color, Color(0xFF1C1A27), 0.2f))
+                if (hot) drawPath(path, Color.White, style = Stroke(2.5f * density))
+                else drawPath(path, Color(0x8C0E0D14), style = Stroke(2f * density))
                 val r = (ro + ri) / 2 + 2 * density
-                val at = Offset(c.x + (r * cos(mid)).toFloat(), c.y + (r * sin(mid)).toFloat())
+                val at = Offset(cc.x + (r * cos(mid)).toFloat(), cc.y + (r * sin(mid)).toFloat())
                 val lbl = measurer.measure(t.label, TextStyle(color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
                 val dy = if (t.sub.isNotEmpty()) -7 * density else 0f
                 drawText(lbl, topLeft = Offset(at.x - lbl.size.width / 2, at.y - lbl.size.height / 2 + dy))
                 if (t.sub.isNotEmpty()) {
-                    val sub = measurer.measure(t.sub, TextStyle(color = Color.White.copy(alpha = 0.7f), fontSize = 10.sp))
+                    val sub = measurer.measure(t.sub, TextStyle(color = Color.White.copy(alpha = 0.78f), fontSize = 10.sp))
                     drawText(sub, topLeft = Offset(at.x - sub.size.width / 2, at.y + 5 * density))
                 }
             }
-            drawCircle(Color(0xFF2A2A2E), radius = ri - 2 * density, center = c)
-            drawCircle(Color(0xFF141416), radius = ri - 7 * density, center = c)
+            val hoverColor = state.targets.indices.firstOrNull { it == state.hover }?.let { wheelColor(it, n) }
+            drawCircle(hoverColor ?: Color(0xFF2A2738), radius = ri - 2 * density, center = c)
+            drawCircle(Color(0xFF141218), radius = ri - 7 * density, center = c)
             val head = measurer.measure("${state.count} ${state.source}", TextStyle(color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
             drawText(head, topLeft = Offset(c.x - head.size.width / 2, c.y - head.size.height + 4 * density))
             val h = state.targets.getOrNull(state.hover)
@@ -340,7 +359,7 @@ fun ConvertWheel(state: WheelState, onPick: (Target) -> Unit, onDismiss: () -> U
                 state.dragging -> "ลากไปที่รูปแบบ"
                 else -> "แตะรูปแบบ"
             }
-            val sub = measurer.measure(hint, TextStyle(color = Color.White.copy(alpha = 0.65f), fontSize = 11.sp))
+            val sub = measurer.measure(hint, TextStyle(color = hoverColor ?: Color.White.copy(alpha = 0.65f), fontSize = 11.sp, fontWeight = FontWeight.Medium))
             drawText(sub, topLeft = Offset(c.x - sub.size.width / 2, c.y + 6 * density))
         }
     }
