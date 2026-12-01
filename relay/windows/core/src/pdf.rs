@@ -125,6 +125,108 @@ pub fn build(tools: &Tools, sources: &[PathBuf], pages: &[PageRef], out: &Path) 
     new.save_to_file(out).map_err(|e| err(format!("บันทึก PDF ไม่ได้: {e:?}")))
 }
 
+/// Options for turning pages into numbered images.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ExportOpts {
+    /// A target id from the conversion wheel: jpg, jpg70, png, webp, tiff, bmp.
+    pub format: String,
+    /// Render resolution; 150 is plenty for screens, 300 for printing.
+    pub dpi: u32,
+    /// Text before the number, e.g. "ใบงาน_" gives ใบงาน_001.jpg.
+    pub prefix: String,
+    /// Number of the first image.
+    pub start: u32,
+    /// Pad numbers with zeros (001, 002 … 100) so they sort in order everywhere.
+    pub pad: bool,
+    /// Folder to write into; None makes "<first PDF> (รูป)" next to the first PDF.
+    pub folder: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ExportResult {
+    pub folder: String,
+    pub files: Vec<String>,
+}
+
+/// The default prefix for a PDF: its name and an underscore.
+pub fn default_prefix(pdf: &Path) -> String {
+    format!("{}_", pdf.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "page".into()))
+}
+
+/// File names for `count` images: prefix + number (zero-padded to the widest number).
+pub fn image_names(opts: &ExportOpts, count: usize, ext: &str) -> Vec<String> {
+    let last = opts.start as usize + count.saturating_sub(1);
+    let width = if opts.pad { last.to_string().len() } else { 0 };
+    let prefix: String = opts.prefix.chars().filter(|c| !c.is_control() && !"<>:\"/\\|?*".contains(*c)).collect();
+    (0..count)
+        .map(|i| format!("{prefix}{:0width$}.{ext}", opts.start as usize + i, width = width))
+        .collect()
+}
+
+fn unique_dir(base: PathBuf) -> PathBuf {
+    if !base.exists() {
+        return base;
+    }
+    let name = base.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    let parent = base.parent().map(Path::to_path_buf).unwrap_or_default();
+    (2..).map(|n| parent.join(format!("{name} {n}"))).find(|p| !p.exists()).unwrap()
+}
+
+/// Renders `pages` (in order, with their rotation) to numbered image files.
+/// `progress(done, total)` is called after each page.
+pub fn export_images(
+    tools: &Tools,
+    sources: &[PathBuf],
+    pages: &[PageRef],
+    opts: &ExportOpts,
+    progress: &mut dyn FnMut(usize, usize),
+) -> Result<ExportResult, ConvertError> {
+    use crate::convert::{encode_as, find_target};
+    if pages.is_empty() {
+        return Err(err("ไม่มีหน้าให้แยก"));
+    }
+    let probe = PathBuf::from("x.pdf");
+    let target = find_target(&probe, &opts.format).ok_or_else(|| err(format!("ไม่รองรับรูปแบบ {}", opts.format)))?;
+    let folder = match &opts.folder {
+        Some(f) if !f.trim().is_empty() => PathBuf::from(f),
+        _ => {
+            let first = &sources[0];
+            let stem = first.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "PDF".into());
+            unique_dir(first.parent().map(Path::to_path_buf).unwrap_or_default().join(format!("{stem} (รูป)")))
+        }
+    };
+    std::fs::create_dir_all(&folder).map_err(|e| err(format!("สร้างโฟลเดอร์ไม่ได้: {e}")))?;
+    let names = image_names(opts, pages.len(), target.ext);
+
+    let p = pdfium(tools)?;
+    let docs: Vec<PdfDocument> = sources.iter().map(|s| open(p, s)).collect::<Result<_, _>>()?;
+    let scale = opts.dpi.clamp(36, 600) as f32 / 72.0;
+    let mut files = Vec::with_capacity(pages.len());
+    for (i, (r, name)) in pages.iter().zip(&names).enumerate() {
+        let doc = docs.get(r.file).ok_or_else(|| err("ไฟล์ต้นทางหายไป"))?;
+        let page = doc.pages().get(r.page).map_err(|_| err(format!("ไม่มีหน้า {}", r.page + 1)))?;
+        let w = ((page.width().value * scale) as i32).clamp(1, 8000);
+        let h = ((page.height().value * scale) as i32).clamp(1, 8000);
+        let cfg = PdfRenderConfig::new().set_target_width(w).set_maximum_height(h);
+        let mut img = page.render_with_config(&cfg).map_err(|_| err(format!("แสดงหน้า {} ไม่ได้", i + 1)))?.as_image();
+        img = match r.rotate.rem_euclid(360) {
+            90 => img.rotate90(),
+            180 => img.rotate180(),
+            270 => img.rotate270(),
+            _ => img,
+        };
+        let mut out = folder.join(name);
+        if out.exists() {
+            let (stem, ext) = name.rsplit_once('.').unwrap_or((name, ""));
+            out = (2..).map(|n| folder.join(format!("{stem} ({n}).{ext}"))).find(|p| !p.exists()).unwrap();
+        }
+        encode_as(img, &target, &out)?;
+        files.push(out.to_string_lossy().to_string());
+        progress(i + 1, pages.len());
+    }
+    Ok(ExportResult { folder: folder.to_string_lossy().to_string(), files })
+}
+
 /// Where the organised PDF goes: next to the first source, never overwriting anything.
 pub fn output_path(sources: &[PathBuf]) -> PathBuf {
     let first = &sources[0];
@@ -212,6 +314,44 @@ mod tests {
         // a single-file plan gets the "(จัดหน้า)" name
         assert_eq!(output_path(&[a.clone()]).file_name().unwrap(), "a (จัดหน้า).pdf");
         assert!(build(&tools, &sources, &[], &out).is_err());
+    }
+
+    #[test]
+    fn numbered_names_sort_in_order() {
+        let o = |prefix: &str, start, pad| ExportOpts { format: "jpg".into(), dpi: 150, prefix: prefix.into(), start, pad, folder: None };
+        let n = image_names(&o("ใบงาน_", 1, true), 100, "jpg");
+        assert_eq!((n[0].as_str(), n[9].as_str(), n[99].as_str()), ("ใบงาน_001.jpg", "ใบงาน_010.jpg", "ใบงาน_100.jpg"));
+        let mut sorted = n.clone();
+        sorted.sort();
+        assert_eq!(sorted, n, "plain text sort keeps page order");
+        assert_eq!(image_names(&o("", 1, true), 9, "png"), ["1.png", "2.png", "3.png", "4.png", "5.png", "6.png", "7.png", "8.png", "9.png"]);
+        assert_eq!(image_names(&o("p", 98, true), 3, "png"), ["p098.png", "p099.png", "p100.png"]);
+        assert_eq!(image_names(&o("a/b:", 1, false), 2, "jpg"), ["ab1.jpg", "ab2.jpg"], "unsafe characters are dropped");
+    }
+
+    #[test]
+    fn export_pages_as_numbered_images() {
+        let Some(tools) = tools() else { return };
+        let dir = tempfile::tempdir().unwrap();
+        let a = dir.path().join("ใบงาน.pdf");
+        std::fs::write(&a, pdf_with_widths(&[100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200])).unwrap();
+        let pages: Vec<PageRef> = (0..12).map(|i| PageRef { file: 0, page: i, rotate: if i == 0 { 90 } else { 0 } }).collect();
+        let opts = ExportOpts { format: "png".into(), dpi: 72, prefix: default_prefix(&a), start: 1, pad: true, folder: None };
+        let mut last = (0, 0);
+        let res = export_images(&tools, &[a.clone()], &pages, &opts, &mut |d, t| last = (d, t)).unwrap();
+        assert_eq!(last, (12, 12));
+        assert!(res.folder.ends_with("ใบงาน (รูป)"), "{}", res.folder);
+        let names: Vec<_> = res.files.iter().map(|f| Path::new(f).file_name().unwrap().to_string_lossy().to_string()).collect();
+        assert_eq!(names.first().unwrap(), "ใบงาน_01.png");
+        assert_eq!(names.last().unwrap(), "ใบงาน_12.png");
+        // page 1 was 100x400 and rotated 90°, so it is now landscape
+        let first = image::open(&res.files[0]).unwrap();
+        assert!(first.width() > first.height(), "{}x{}", first.width(), first.height());
+        let tenth = image::open(&res.files[9]).unwrap();
+        assert_eq!(tenth.width(), 1000);
+        // running again makes a second folder instead of mixing files
+        let again = export_images(&tools, &[a], &pages[..2], &opts, &mut |_, _| {}).unwrap();
+        assert!(again.folder.ends_with("ใบงาน (รูป) 2"), "{}", again.folder);
     }
 
     #[test]

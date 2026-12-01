@@ -187,6 +187,10 @@ fn convert_image(src: &Path, target: &Target, out: &Path, ffmpeg: &Path) -> Resu
 }
 
 /// Writes an already-decoded image in the target's format.
+pub(crate) fn encode_as(img: image::DynamicImage, target: &Target, out: &Path) -> Result<(), ConvertError> {
+    encode(img, target, out)
+}
+
 fn encode(img: image::DynamicImage, target: &Target, out: &Path) -> Result<(), ConvertError> {
     use image::imageops::FilterType;
     use image::{DynamicImage, ImageFormat};
@@ -259,34 +263,41 @@ pub fn convert_all(src: &Path, target: &Target, tools: &Tools, progress: &mut dy
 }
 
 fn render_pdf(src: &Path, target: &Target, tools: &Tools, progress: &mut dyn FnMut(f32)) -> Result<Vec<PathBuf>, ConvertError> {
-    use pdfium_render::prelude::*;
-    let pdfium = crate::pdf::pdfium(tools)?;
-    let doc = pdfium.load_pdf_from_file(src, None).map_err(|_| err("เปิด PDF นี้ไม่ได้ (อาจมีรหัสผ่านหรือไฟล์เสีย)"))?;
-    let pages = doc.pages();
-    let count = pages.len() as usize;
+    let count = crate::pdf::page_info(tools, src)?.len();
     if count == 0 {
         return Err(err("PDF นี้ไม่มีหน้า"));
     }
-    let stem = src.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "page".into());
-    let dir = src.parent().map(Path::to_path_buf).unwrap_or_default();
-    let mut outs = Vec::with_capacity(count);
-    for (i, page) in pages.iter().enumerate() {
-        // 200 dpi, capped so huge posters stay manageable.
-        let scale = 200.0 / 72.0;
-        let w = ((page.width().value * scale) as i32).clamp(1, 6000);
-        let h = ((page.height().value * scale) as i32).clamp(1, 6000);
-        let cfg = PdfRenderConfig::new().set_target_width(w).set_maximum_height(h);
-        let img = page.render_with_config(&cfg).map_err(|_| err(format!("แสดงหน้า {} ไม่ได้", i + 1)))?.as_image();
-        let out = if count == 1 {
-            output_path(src, target)
-        } else {
-            output_path(&dir.join(format!("{stem} p{}.pdf", i + 1)), target)
-        };
-        encode(img, target, &out)?;
-        outs.push(out);
-        progress(((i + 1) as f32 / count as f32).min(0.99));
+    let pages: Vec<crate::pdf::PageRef> = (0..count as u16).map(|page| crate::pdf::PageRef { file: 0, page, rotate: 0 }).collect();
+    if count == 1 {
+        // one page: a single image right next to the PDF
+        let dir = tempdir_in(src)?;
+        let opts = crate::pdf::ExportOpts { format: target.id.into(), dpi: 200, prefix: "page".into(), start: 1, pad: false, folder: Some(dir.to_string_lossy().into()) };
+        let res = crate::pdf::export_images(tools, &[src.to_path_buf()], &pages, &opts, &mut |_, _| {});
+        let moved = res.and_then(|r| {
+            let out = output_path(src, target);
+            std::fs::rename(&r.files[0], &out).map_err(|e| err(e.to_string()))?;
+            Ok(vec![out])
+        });
+        let _ = std::fs::remove_dir_all(&dir);
+        return moved;
     }
-    Ok(outs)
+    // many pages: name_001.jpg … in their own "<name> (รูป)" folder
+    let opts = crate::pdf::ExportOpts {
+        format: target.id.into(),
+        dpi: 200,
+        prefix: crate::pdf::default_prefix(src),
+        start: 1,
+        pad: true,
+        folder: None,
+    };
+    let res = crate::pdf::export_images(tools, &[src.to_path_buf()], &pages, &opts, &mut |d, t| progress((d as f32 / t as f32).min(0.99)))?;
+    Ok(res.files.into_iter().map(PathBuf::from).collect())
+}
+
+fn tempdir_in(src: &Path) -> Result<PathBuf, ConvertError> {
+    let dir = src.parent().map(Path::to_path_buf).unwrap_or_default().join(format!(".yeetflip-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).map_err(|e| err(e.to_string()))?;
+    Ok(dir)
 }
 
 pub fn ffmpeg_args(src: &Path, target: &Target, out: &Path) -> Vec<String> {
@@ -455,7 +466,8 @@ mod tests {
         std::fs::write(&two, two_page_pdf()).unwrap();
         let outs = convert_all(&two, &find_target(&two, "jpg").unwrap(), &tools, &mut |_| {}).unwrap();
         let names: Vec<_> = outs.iter().map(|p| p.file_name().unwrap().to_string_lossy().to_string()).collect();
-        assert_eq!(names, ["two p1.jpg", "two p2.jpg"]);
+        assert_eq!(names, ["two_1.jpg", "two_2.jpg"]);
+        assert!(outs[0].parent().unwrap().ends_with("two (รูป)"), "pages go in their own folder");
     }
 
     fn two_page_pdf() -> Vec<u8> {

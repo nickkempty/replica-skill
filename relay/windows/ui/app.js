@@ -709,7 +709,7 @@ listen('update-progress', (e) => {
   photos = await invoke('list_photos');
   render();
   refreshStatus();
-  invoke('app_version').then((v) => { $('#ver').textContent = `YeetFlip ${v}`; $('#ver').dataset.v = v; }).catch(() => {});
+  invoke('app_version').then((v) => { if (v) { $('#ver').textContent = `YeetFlip ${v}`; $('#ver').dataset.v = v; } }).catch(() => {});
   if (!photos.length) showPairing();
   setTimeout(checkUpdate, 4000);
   setInterval(checkUpdate, 6 * 60 * 60 * 1000);
@@ -863,7 +863,7 @@ function renderOrganizer() {
     $('#content').innerHTML = `<div class="stage">
         <span class="em-ic big">${icon('pages')}</span>
         <h2>ลากไฟล์ PDF มาวางตรงนี้</h2>
-        <p>รวมหลายไฟล์เป็นไฟล์เดียว ลบหน้าที่ไม่ต้องการ หมุนหน้า ลากเพื่อเรียงหน้าใหม่ หรือแยกบางหน้าออกเป็นไฟล์ใหม่</p>
+        <p>รวมหลายไฟล์เป็นไฟล์เดียว ลบหน้าที่ไม่ต้องการ หมุนหน้า ลากเพื่อเรียงหน้าใหม่ แยกบางหน้าเป็นไฟล์ใหม่ หรือ<b>แยกทุกหน้าเป็นรูป</b> ตั้งชื่อเรียงกัน 001, 002, 003 …</p>
         <div class="row"><button class="btn pri" data-org="pick">${icon('plus')}เลือกไฟล์ PDF</button></div>
         <p class="muted small">หรือเลือกไฟล์ PDF ในคลัง แล้วกด “จัดการ PDF” ที่แถบด้านล่าง</p>
       </div>`;
@@ -908,12 +908,17 @@ function renderPdfBar() {
        <button class="sb" data-org="rotl-sel">${icon('rotl')}หมุนซ้าย</button>
        <button class="sb" data-org="rotr-sel">${icon('rotr')}หมุนขวา</button>
        <button class="sb" data-org="del-sel">${icon('trash')}ลบ</button>
-       <button class="sb pri" data-org="extract">${icon('extract')}แยกเป็นไฟล์ใหม่</button>
+       <button class="sb" data-org="extract">${icon('extract')}แยกเป็น PDF</button>
+       <button class="sb pri" data-org="split">${icon('split')}แยกเป็นรูป</button>
        <button class="sb icon" data-org="clearsel" aria-label="ยกเลิกการเลือก">${icon('close')}</button>`
     : `<span class="sel-count">${org.pages.length} หน้า</span>
        <button class="sb" data-org="undo" ${org.history.length ? '' : 'disabled'}>${icon('undo')}ย้อนกลับ</button>
        <button class="sb" data-org="reset">เริ่มใหม่</button>
-       <button class="sb pri" data-org="save">${icon('pages')}${org.sources.filter((s) => !s.removed).length > 1 ? 'รวมและบันทึกเป็น PDF ใหม่' : 'บันทึกเป็น PDF ใหม่'}</button>`;
+       ${org.sources.filter((s) => !s.removed).length > 1
+         ? `<button class="sb" data-org="split">${icon('split')}แยกเป็นรูป</button>
+            <button class="sb pri" data-org="save">${icon('pages')}รวมและบันทึกเป็น PDF ใหม่</button>`
+         : `<button class="sb" data-org="save">${icon('pages')}บันทึกเป็น PDF ใหม่</button>
+            <button class="sb pri" data-org="split">${icon('split')}แยกเป็นรูป</button>`}`;
 }
 
 function selectPage(id, e) {
@@ -949,6 +954,7 @@ async function orgAction(act, el) {
     case 'reset': org.sources = []; org.pages = []; org.sel.clear(); org.history = []; renderOrganizer(); return renderNav();
     case 'extract': return savePdf(org.pages.filter((p) => org.sel.has(p.id)), `แยก ${org.sel.size} หน้าเป็นไฟล์ใหม่แล้ว`);
     case 'save': return savePdf(org.pages, 'บันทึก PDF แล้ว');
+    case 'split': return openExport(org.sel.size ? org.pages.filter((p) => org.sel.has(p.id)) : org.pages);
   }
 }
 
@@ -1034,3 +1040,160 @@ function organizerKey(e) {
   if (e.key === 'Escape' && org.sel.size) { org.sel.clear(); renderOrganizer(); return true; }
   return false;
 }
+
+
+// ---------- split pages into numbered images ----------
+
+const EX_KEY = 'yeetflip.export';
+const exPrefs = (() => { try { return JSON.parse(localStorage.getItem(EX_KEY)) || {}; } catch { return {}; } })();
+let ex = null; // { pages, prefix, start, pad, format, dpi, folder, running, done, total }
+
+function exNames() {
+  const n = ex.pages.length;
+  const last = ex.start + n - 1;
+  const w = ex.pad ? String(last).length : 0;
+  const ext = ex.format === 'jpg70' ? 'jpg' : ex.format;
+  const clean = ex.prefix.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '');
+  const name = (k) => `${clean}${String(ex.start + k).padStart(w, '0')}.${ext}`;
+  return n <= 3 ? [...Array(n).keys()].map(name) : [name(0), name(1), name(2), '…', name(n - 1)];
+}
+
+function openExport(pages) {
+  if (!pages.length) return;
+  const first = org.sources[pages[0].file];
+  const stem = first.name.replace(/\.pdf$/i, '');
+  ex = {
+    pages,
+    prefix: `${stem}_`,
+    start: 1,
+    pad: exPrefs.pad ?? true,
+    format: exPrefs.format || 'jpg',
+    dpi: exPrefs.dpi || 200,
+    folder: null,
+    stem,
+    running: false,
+  };
+  renderExport();
+  $('#exportSheet').hidden = false;
+  setTimeout(() => $('#exPrefix')?.select(), 50);
+}
+
+function seg(name, options, value) {
+  return `<div class="seg" role="radiogroup">${options
+    .map(([v, label]) => `<button type="button" data-seg="${name}" data-v="${v}" class="${String(v) === String(value) ? 'on' : ''}">${label}</button>`)
+    .join('')}</div>`;
+}
+
+function renderExport() {
+  const n = ex.pages.length;
+  const body = $('#exportBody');
+  if (ex.running) {
+    const pct = ex.total ? Math.round((ex.done / ex.total) * 100) : 0;
+    body.innerHTML = `<div class="ex">
+      <h2>กำลังแยกเป็นรูป</h2>
+      <p class="muted">${ex.done || 0} จาก ${n} หน้า</p>
+      <div class="ex-bar"><i style="--p:${pct / 100}"></i></div>
+      <p class="muted small">${esc(exNames()[0])} …</p>
+    </div>`;
+    return;
+  }
+  body.innerHTML = `<div class="ex">
+    <div class="ex-title"><span class="em-ic">${icon('split')}</span><div><h2>แยกเป็นรูป</h2><p class="muted">${n} หน้า → ${n} รูป ตามลำดับที่จัดไว้</p></div></div>
+
+    <label class="field" for="exPrefix">ชื่อไฟล์</label>
+    <div class="ex-name">
+      <input id="exPrefix" value="${esc(ex.prefix)}" placeholder="เช่น ใบงาน_" spellcheck="false">
+      <span class="ex-plus">+ เลขเริ่มที่</span>
+      <input id="exStart" type="number" min="0" value="${ex.start}">
+    </div>
+    <label class="check"><input type="checkbox" id="exPad" ${ex.pad ? 'checked' : ''}> เติม 0 หน้าเลข (001, 002 … ${String(ex.start + n - 1)}) ให้เรียงถูกทุกโปรแกรม</label>
+    <div class="ex-preview">${exNames().map((x) => `<span>${esc(x)}</span>`).join('')}</div>
+
+    <div class="ex-grid">
+      <div><label class="field">รูปแบบ</label>${seg('format', [['jpg', 'JPG'], ['png', 'PNG'], ['webp', 'WEBP']], ex.format)}</div>
+      <div><label class="field">ความละเอียด</label>${seg('dpi', [[150, 'ปกติ'], [200, 'คมชัด'], [300, 'พิมพ์']], ex.dpi)}<small class="muted">${ex.dpi} dpi${ex.dpi >= 300 ? ' · ไฟล์ใหญ่ ใช้เวลานานขึ้น' : ''}</small></div>
+    </div>
+
+    <label class="field">บันทึกที่</label>
+    <div class="ex-folder">
+      <span>${icon('folder')}${esc(ex.folder ? ex.folder : `โฟลเดอร์ใหม่ “${ex.stem} (รูป)” ข้างไฟล์ PDF`)}</span>
+      <button type="button" class="btn" data-ex="folder">${ex.folder ? 'เปลี่ยน' : 'เลือกโฟลเดอร์อื่น'}</button>
+      ${ex.folder ? '<button type="button" class="btn" data-ex="nofolder">ใช้โฟลเดอร์ใหม่</button>' : ''}
+    </div>
+
+    <div class="row ex-actions">
+      <button type="button" class="btn" data-ex="cancel">ยกเลิก</button>
+      <button type="button" class="btn pri" data-ex="go">${icon('split')}แยกเป็น ${n} รูป</button>
+    </div>
+  </div>`;
+}
+
+function exSavePrefs() {
+  try { localStorage.setItem(EX_KEY, JSON.stringify({ pad: ex.pad, format: ex.format, dpi: ex.dpi })); } catch {}
+}
+
+$('#exportBody').addEventListener('input', (e) => {
+  if (!ex || ex.running) return;
+  if (e.target.id === 'exPrefix') ex.prefix = e.target.value;
+  if (e.target.id === 'exStart') ex.start = Math.max(0, parseInt(e.target.value || '0', 10) || 0);
+  if (e.target.id === 'exPad') ex.pad = e.target.checked;
+  $('#exportBody .ex-preview').innerHTML = exNames().map((x) => `<span>${esc(x)}</span>`).join('');
+  const lab = $('#exportBody .check');
+  if (lab && e.target.id !== 'exPad') lab.lastChild.textContent = ` เติม 0 หน้าเลข (001, 002 … ${ex.start + ex.pages.length - 1}) ให้เรียงถูกทุกโปรแกรม`;
+});
+
+$('#exportBody').addEventListener('click', async (e) => {
+  if (!ex || ex.running) return;
+  const sg = e.target.closest('[data-seg]');
+  if (sg) {
+    ex[sg.dataset.seg] = sg.dataset.seg === 'dpi' ? +sg.dataset.v : sg.dataset.v;
+    exSavePrefs();
+    return renderExport();
+  }
+  const b = e.target.closest('[data-ex]');
+  if (!b) return;
+  if (b.dataset.ex === 'cancel') { $('#exportSheet').hidden = true; ex = null; return; }
+  if (b.dataset.ex === 'folder') { const f = await invoke('pick_folder'); if (f) { ex.folder = f; renderExport(); } return; }
+  if (b.dataset.ex === 'nofolder') { ex.folder = null; return renderExport(); }
+  if (b.dataset.ex === 'go') runExport();
+});
+
+async function runExport() {
+  exSavePrefs();
+  const used = [...new Set(ex.pages.map((p) => p.file))].sort((a, b) => a - b);
+  const remap = new Map(used.map((f, i) => [f, i]));
+  ex.running = true;
+  ex.done = 0;
+  ex.total = ex.pages.length;
+  renderExport();
+  try {
+    const res = await invoke('pdf_export_images', {
+      sources: used.map((f) => org.sources[f].path),
+      pages: ex.pages.map((p) => ({ file: remap.get(p.file), page: p.page, rotate: p.rotate })),
+      opts: { format: ex.format, dpi: ex.dpi, prefix: ex.prefix, start: ex.start, pad: ex.pad, folder: ex.folder },
+    });
+    $('#exportSheet').hidden = true;
+    const n = res.files.length;
+    const name = (f) => f.split(/[\\/]/).pop();
+    toast(`แยกเป็นรูปเสร็จ ${n} รูป`, `${name(res.files[0])} … ${name(res.files[n - 1])} · โฟลเดอร์ ${name(res.folder)}`, null, [
+      { label: 'เปิดโฟลเดอร์', run: () => invoke('open_file', { path: res.folder }).catch((err) => toast('เปิดไม่ได้', String(err))) },
+      { label: 'แสดงในโฟลเดอร์', run: () => invoke('reveal', { path: res.files[0] }).catch((err) => toast('เปิดไม่ได้', String(err))) },
+    ]);
+    doneList.unshift({ name: `${n} รูป`, output: res.files[0], output_name: name(res.files[0]), outputs: res.files });
+  } catch (err) {
+    ex.running = false;
+    renderExport();
+    toast('แยกเป็นรูปไม่สำเร็จ', String(err));
+    return;
+  }
+  ex = null;
+}
+
+listen('pdf-export', (e) => {
+  if (!ex || !ex.running) return;
+  [ex.done, ex.total] = e.payload;
+  renderExport();
+});
+$('#exportSheet').addEventListener('click', (e) => {
+  if (e.target === $('#exportSheet') && ex && !ex.running) { $('#exportSheet').hidden = true; ex = null; }
+});

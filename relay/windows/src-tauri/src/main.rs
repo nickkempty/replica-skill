@@ -337,6 +337,47 @@ async fn pdf_save(state: State<'_, AppState>, sources: Vec<String>, pages: Vec<r
     .map_err(|e| e.to_string())?
 }
 
+/// Splits pages into numbered images, reporting `pdf-export` progress { done, total }.
+#[tauri::command]
+async fn pdf_export_images(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    sources: Vec<String>,
+    pages: Vec<relay_core::pdf::PageRef>,
+    opts: relay_core::pdf::ExportOpts,
+) -> Result<relay_core::pdf::ExportResult, String> {
+    let tools = state.tools.clone();
+    let converted = state.converted.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let srcs: Vec<PathBuf> = sources.iter().map(PathBuf::from).collect();
+        if srcs.is_empty() {
+            return Err("ยังไม่มีไฟล์ PDF".to_string());
+        }
+        let res = relay_core::pdf::export_images(&tools, &srcs, &pages, &opts, &mut |done, total| {
+            let _ = app.emit("pdf-export", (done, total));
+        })
+        .map_err(|e| e.to_string())?;
+        let mut set = converted.lock().unwrap();
+        set.extend(res.files.iter().map(PathBuf::from));
+        set.insert(PathBuf::from(&res.folder));
+        Ok(res)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Windows folder picker (where to put exported images).
+#[tauri::command]
+async fn pick_folder(app: AppHandle) -> Option<String> {
+    use tauri_plugin_dialog::DialogExt;
+    app.dialog()
+        .file()
+        .set_title("เลือกโฟลเดอร์สำหรับเก็บรูป")
+        .blocking_pick_folder()
+        .and_then(|f| f.into_path().ok())
+        .map(|p| p.to_string_lossy().to_string())
+}
+
 /// Windows file picker for PDFs.
 #[tauri::command]
 async fn pick_pdfs(app: AppHandle) -> Vec<String> {
@@ -501,6 +542,8 @@ fn main() {
             pdf_open,
             pdf_thumb,
             pdf_save,
+            pdf_export_images,
+            pick_folder,
             pick_pdfs
         ])
         .run(tauri::generate_context!())
