@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="relay_bg">#FFF5F5F7</color>
-    <color name="relay_accent">#FF0A6CFF</color>
+    <color name="relay_bg">#FFF7F6FB</color>
+    <color name="relay_accent">#FF7F84EC</color>
+    <color name="icon_bg">#FFF9F9FC</color>
 </resources>

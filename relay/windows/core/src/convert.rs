@@ -260,8 +260,8 @@ pub fn convert_all(src: &Path, target: &Target, tools: &Tools, progress: &mut dy
 
 fn render_pdf(src: &Path, target: &Target, tools: &Tools, progress: &mut dyn FnMut(f32)) -> Result<Vec<PathBuf>, ConvertError> {
     use pdfium_render::prelude::*;
-    let lib = tools.pdfium.as_ref().ok_or_else(|| err("ไม่พบตัวอ่าน PDF ลองติดตั้ง Relay ใหม่"))?;
-    let bindings = Pdfium::bind_to_library(lib).map_err(|_| err("ไม่พบตัวอ่าน PDF ลองติดตั้ง Relay ใหม่"))?;
+    let lib = tools.pdfium.as_ref().ok_or_else(|| err("ไม่พบตัวอ่าน PDF ลองติดตั้ง YeetFlip ใหม่"))?;
+    let bindings = Pdfium::bind_to_library(lib).map_err(|_| err("ไม่พบตัวอ่าน PDF ลองติดตั้ง YeetFlip ใหม่"))?;
     let pdfium = Pdfium::new(bindings);
     let doc = pdfium.load_pdf_from_file(src, None).map_err(|_| err("เปิด PDF นี้ไม่ได้ (อาจมีรหัสผ่านหรือไฟล์เสีย)"))?;
     let pages = doc.pages();
@@ -338,7 +338,7 @@ pub fn run_ffmpeg(ffmpeg: &Path, args: &[String], progress: &mut dyn FnMut(f32))
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW: no console flash
     }
-    let mut child = cmd.spawn().map_err(|_| err("ไม่พบตัวแปลงวิดีโอ (ffmpeg) ลองติดตั้ง Relay ใหม่"))?;
+    let mut child = cmd.spawn().map_err(|_| err("ไม่พบตัวแปลงวิดีโอ (ffmpeg) ลองติดตั้ง YeetFlip ใหม่"))?;
     let stderr = child.stderr.take().expect("piped stderr");
     let mut duration: Option<f64> = None;
     let mut tail: Vec<String> = Vec::new();

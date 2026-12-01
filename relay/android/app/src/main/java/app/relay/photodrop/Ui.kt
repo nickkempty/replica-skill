@@ -51,6 +51,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -76,33 +77,50 @@ import kotlin.math.sin
 
 // ---------- theme: iOS system palette, One UI shapes ----------
 
-val Indigo = Color(0xFF5E5CE6)
+// YeetFlip: sky blue → periwinkle → lavender (sampled from the logo)
+val BrandBlue = Color(0xFF419FED)
+val BrandPeri = Color(0xFF7F84EC)
+val BrandPurple = Color(0xFFAB6CEB)
+val Brand = Brush.linearGradient(listOf(BrandBlue, BrandPeri, BrandPurple))
+val Indigo = BrandPeri
 val Green = Color(0xFF34C759)
 val Orange = Color(0xFFFF9500)
 
 private val Light = lightColorScheme(
-    primary = Color(0xFF007AFF), onPrimary = Color.White,
-    background = Color(0xFFF2F2F7), onBackground = Color(0xFF1C1C1E),
-    surface = Color.White, onSurface = Color(0xFF1C1C1E),
-    surfaceVariant = Color(0xFFE9E9EE), onSurfaceVariant = Color(0xFF6C6C72),
+    primary = Color(0xFF5B67E6), onPrimary = Color.White,
+    background = Color(0xFFF7F6FB), onBackground = Color(0xFF1D1B2B),
+    surface = Color.White, onSurface = Color(0xFF1D1B2B),
+    surfaceVariant = Color(0xFFECEAF5), onSurfaceVariant = Color(0xFF6D6A86),
     surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White, surfaceContainer = Color.White,
-    surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFE9E9EE),
-    secondaryContainer = Color(0xFF1C1C1E), onSecondaryContainer = Color.White,
-    outline = Color(0xFFD1D1D6), outlineVariant = Color(0xFFE5E5EA),
-    error = Color(0xFFFF3B30),
+    surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFECEAF5),
+    secondaryContainer = Color(0xFF1D1B2B), onSecondaryContainer = Color.White,
+    outline = Color(0xFFD5D2E6), outlineVariant = Color(0xFFE6E3F2),
+    error = Color(0xFFFF3B5C),
 )
 
 private val Dark = darkColorScheme(
-    primary = Color(0xFF0A84FF), onPrimary = Color.White,
-    background = Color.Black, onBackground = Color(0xFFF5F5F7),
-    surface = Color(0xFF1C1C1E), onSurface = Color(0xFFF5F5F7),
-    surfaceVariant = Color(0xFF2C2C2E), onSurfaceVariant = Color(0xFF98989F),
-    surfaceContainerLowest = Color.Black, surfaceContainerLow = Color(0xFF1C1C1E), surfaceContainer = Color(0xFF1C1C1E),
-    surfaceContainerHigh = Color(0xFF1C1C1E), surfaceContainerHighest = Color(0xFF2C2C2E),
-    secondaryContainer = Color(0xFFF5F5F7), onSecondaryContainer = Color.Black,
-    outline = Color(0xFF3A3A3C), outlineVariant = Color(0xFF2C2C2E),
-    error = Color(0xFFFF453A),
+    primary = Color(0xFF95A2FF), onPrimary = Color(0xFF0E0D14),
+    background = Color(0xFF0E0D14), onBackground = Color(0xFFF4F3FA),
+    surface = Color(0xFF1C1A27), onSurface = Color(0xFFF4F3FA),
+    surfaceVariant = Color(0xFF2A2738), onSurfaceVariant = Color(0xFF9C99B5),
+    surfaceContainerLowest = Color(0xFF0E0D14), surfaceContainerLow = Color(0xFF1C1A27), surfaceContainer = Color(0xFF1C1A27),
+    surfaceContainerHigh = Color(0xFF1C1A27), surfaceContainerHighest = Color(0xFF2A2738),
+    secondaryContainer = Color(0xFFF4F3FA), onSecondaryContainer = Color(0xFF0E0D14),
+    outline = Color(0xFF3A3650), outlineVariant = Color(0xFF2A2738),
+    error = Color(0xFFFF4D6D),
 )
+
+/** The main call to action: brand gradient, white text. */
+@Composable
+fun GradientButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Box(
+        modifier.heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp))
+            .background(if (enabled) Brand else Brush.linearGradient(listOf(Color(0xFFB9BBD8), Color(0xFFC9BEDD))))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 18.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+}
 
 @Composable
 fun RelayTheme(content: @Composable () -> Unit) {
@@ -197,7 +215,7 @@ fun DeviceStrip(
                 Box(Modifier.size(60.dp)) {
                     Box(
                         Modifier.fillMaxSize().clip(CircleShape)
-                            .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),
+                            .then(if (on) Modifier.background(Brand) else Modifier.background(MaterialTheme.colorScheme.surfaceVariant)),
                         contentAlignment = Alignment.Center,
                     ) { PcGlyph(if (on) Color.White else MaterialTheme.colorScheme.onSurface) }
                     val state = online[pc.id]
@@ -298,7 +316,8 @@ fun ConvertWheel(state: WheelState, onPick: (Target) -> Unit, onDismiss: () -> U
                     arcTo(Rect(c, ri), start + sweep, -sweep, forceMoveTo = false)
                     close()
                 }
-                drawPath(path, if (state.hover == i) Indigo else Color(0xF51C1C1E))
+                if (state.hover == i) drawPath(path, Brush.linearGradient(listOf(BrandBlue, BrandPeri, BrandPurple), Offset(c.x - ro, c.y - ro), Offset(c.x + ro, c.y + ro)))
+                else drawPath(path, Color(0xF51C1A27))
                 drawPath(path, Color.White.copy(alpha = 0.08f), style = Stroke(1.5f * density))
                 val mid = Math.toRadians((start + sweep / 2).toDouble())
                 val r = (ro + ri) / 2 + 2 * density

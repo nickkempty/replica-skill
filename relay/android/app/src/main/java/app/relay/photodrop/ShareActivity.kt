@@ -160,7 +160,7 @@ fun ShareSheet(uris: List<Uri>, prefs: Prefs, initialPc: String? = null, onDone:
                 CategoryChips(category, { category = it }, Modifier.padding(horizontal = 18.dp))
             } else {
                 Text(
-                    "ยังไม่ได้จับคู่กับ PC เปิดแอป Relay เพื่อจับคู่ ระหว่างนี้แปลงรูปและ PDF บนโทรศัพท์ได้",
+                    "ยังไม่ได้จับคู่กับ PC เปิดแอป YeetFlip เพื่อจับคู่ ระหว่างนี้แปลงรูปและ PDF บนโทรศัพท์ได้",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 24.dp),
                 )
             }
@@ -181,14 +181,12 @@ fun ShareSheet(uris: List<Uri>, prefs: Prefs, initialPc: String? = null, onDone:
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
                 ) { Text("แปลง", fontWeight = FontWeight.SemiBold) }
-                Button(
+                GradientButton(
+                    if (busy) "กำลังเตรียม…" else "ส่งไป ${pc?.name ?: "PC"}",
                     onClick = { send() },
                     enabled = !busy && pc != null && uris.isNotEmpty(),
                     modifier = Modifier.weight(2f).height(54.dp),
-                    shape = RoundedCornerShape(16.dp),
-                ) {
-                    Text(if (busy) "กำลังเตรียม…" else "ส่งไป ${pc?.name ?: "PC"}", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                }
+                )
             }
         }
     }

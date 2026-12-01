@@ -407,6 +407,7 @@ function renderWheel() {
     .join('');
   const hov = w.hover >= 0 ? w.targets[w.hover] : null;
   $('#wheel').innerHTML = `<svg viewBox="-180 -180 360 360" role="menu" aria-label="แปลงไฟล์เป็น">
+    <defs><linearGradient id="hot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#419fed"/><stop offset=".55" stop-color="#7f84ec"/><stop offset="1" stop-color="#ab6ceb"/></linearGradient></defs>
     ${slices}
     <circle r="${R_IN - 6}" class="hub"></circle>
     <text y="2" class="c1">${w.count} ${esc(w.source)}</text>
@@ -592,7 +593,7 @@ function renderUpdate(state, extra = {}) {
     const pct = extra.total ? Math.round((extra.got / extra.total) * 100) : null;
     box.innerHTML = `<h3>กำลังอัปเดต</h3><p>${pct === null ? 'กำลังดาวน์โหลด…' : `ดาวน์โหลด ${pct}%`}</p><i style="--p:${pct === null ? 0.1 : pct / 100}"></i>`;
   } else if (state === 'installing') {
-    box.innerHTML = `<h3>กำลังติดตั้ง</h3><p>Relay จะปิดแล้วเปิดใหม่เองในไม่กี่วินาที</p><i style="--p:1"></i>`;
+    box.innerHTML = `<h3>กำลังติดตั้ง</h3><p>YeetFlip จะปิดแล้วเปิดใหม่เองในไม่กี่วินาที</p><i style="--p:1"></i>`;
   } else if (state === 'error') {
     box.innerHTML = `<h3>อัปเดตไม่สำเร็จ</h3><p>${esc(extra.message || '')}</p><button class="btn" id="updNow">ลองอีกครั้ง</button>`;
     $('#updNow').onclick = installUpdate;

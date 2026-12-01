@@ -96,7 +96,7 @@ class UploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
             val host = withContext(Dispatchers.IO) { client.ping() }
             if (host == null) {
                 return if (giveUp) {
-                    Notifier.failed(ctx, id, "ติดต่อ ${client.name} ไม่ได้ ตรวจว่า Relay และ Tailscale บน PC เปิดอยู่")
+                    Notifier.failed(ctx, id, "ติดต่อ ${client.name} ไม่ได้ ตรวจว่า YeetFlip และ Tailscale บน PC เปิดอยู่")
                     cleanup(uris)
                     Result.failure()
                 } else {
@@ -169,7 +169,7 @@ class ConvertWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
                         LocalConvert.convert(ctx, item, target, dir) {}
                     } else {
                         val c = client ?: throw IOException("ต้องจับคู่ PC ก่อน วิดีโอและเสียงแปลงผ่าน PC")
-                        val h = host ?: c.ping() ?: throw IOException("แปลง ${item.name} ต้องเปิด Relay บน ${c.name}")
+                        val h = host ?: c.ping() ?: throw IOException("แปลง ${item.name} ต้องเปิด YeetFlip บน ${c.name}")
                         host = h
                         val f = c.convert(ctx, h, item, target.id, dir)
                         listOf(Output(f, f.name.substringAfter("__")))
@@ -187,7 +187,7 @@ class ConvertWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
                 Notifier.failed(ctx, id, "ไฟล์ที่เลือกแปลงเป็น $label ไม่ได้")
                 return Result.failure()
             }
-            Notifier.done(ctx, id, "แปลงเสร็จ $saved ไฟล์", "บันทึกในโฟลเดอร์ Relay ของรูปภาพ วิดีโอ เพลง หรือดาวน์โหลด")
+            Notifier.done(ctx, id, "แปลงเสร็จ $saved ไฟล์", "บันทึกในโฟลเดอร์ YeetFlip ของรูปภาพ วิดีโอ เพลง หรือดาวน์โหลด")
             cleanup(uris)
             return Result.success(workDataOf(Jobs.OUT_SAVED to saved))
         } catch (e: CancellationException) {

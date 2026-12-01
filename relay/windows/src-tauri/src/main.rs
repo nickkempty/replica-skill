@@ -340,12 +340,12 @@ fn main() {
                 }
             }
 
-            let open = MenuItem::with_id(app, "open", "เปิด Relay", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "ปิด Relay (หยุดรับรูป)", true, None::<&str>)?;
+            let open = MenuItem::with_id(app, "open", "เปิด YeetFlip", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "ปิด YeetFlip (หยุดรับไฟล์)", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &quit])?;
             TrayIconBuilder::with_id("relay")
                 .icon(app.default_window_icon().cloned().expect("bundle icon"))
-                .tooltip("Relay · พร้อมรับรูป")
+                .tooltip("YeetFlip · พร้อมรับไฟล์")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, ev| match ev.id.as_ref() {
@@ -386,5 +386,5 @@ fn main() {
             install_update
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Relay");
+        .expect("error while running YeetFlip");
 }

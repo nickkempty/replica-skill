@@ -322,10 +322,10 @@ object Media {
         val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(displayName.substringAfterLast('.', "").lowercase())
             ?: "application/octet-stream"
         val (collection, dir) = when (kindOf(mime, displayName)) {
-            Kind.IMAGE -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI to "Pictures/Relay"
-            Kind.VIDEO -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI to "Movies/Relay"
-            Kind.AUDIO -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI to "Music/Relay"
-            else -> MediaStore.Downloads.EXTERNAL_CONTENT_URI to "Download/Relay"
+            Kind.IMAGE -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI to "Pictures/YeetFlip"
+            Kind.VIDEO -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI to "Movies/YeetFlip"
+            Kind.AUDIO -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI to "Music/YeetFlip"
+            else -> MediaStore.Downloads.EXTERNAL_CONTENT_URI to "Download/YeetFlip"
         }
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)

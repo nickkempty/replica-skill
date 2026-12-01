@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -69,6 +70,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
@@ -134,7 +136,7 @@ fun PairScreen(prefs: Prefs, onPaired: () -> Unit, onCancel: (() -> Unit)?) {
             Toast.makeText(ctx, "จับคู่กับ ${pc.name} แล้ว", Toast.LENGTH_SHORT).show()
             onPaired()
         } else {
-            error = "รหัสนี้ไม่ใช่รหัสจับคู่ของ Relay ลองสแกน QR บนหน้าจอ PC อีกครั้ง"
+            error = "รหัสนี้ไม่ใช่รหัสจับคู่ของ YeetFlip ลองสแกน QR บนหน้าจอ PC อีกครั้ง"
         }
     }
     val scanner = rememberLauncherForActivityResult(ScanContract()) { r -> r.contents?.let { pair(it) } }
@@ -146,11 +148,15 @@ fun PairScreen(prefs: Prefs, onPaired: () -> Unit, onCancel: (() -> Unit)?) {
             if (onCancel != null) TextButton(onClick = onCancel) { Text("ยกเลิก") }
         }
         Spacer(Modifier.height(40.dp))
-        Box(Modifier.size(84.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
-            PcGlyph(Color.White, Modifier.size(44.dp))
-        }
+        Image(painterResource(R.drawable.brand_mark), contentDescription = null, modifier = Modifier.height(96.dp))
         Spacer(Modifier.height(24.dp))
-        Text(if (onCancel == null) "ยินดีต้อนรับสู่ Relay" else "เพิ่ม PC", style = MaterialTheme.typography.displaySmall)
+        if (onCancel == null) {
+            Text("ยินดีต้อนรับสู่", style = MaterialTheme.typography.displaySmall)
+            Spacer(Modifier.height(6.dp))
+            Image(painterResource(R.drawable.brand_wordmark), contentDescription = "YeetFlip", modifier = Modifier.height(48.dp))
+        } else {
+            Text("เพิ่ม PC", style = MaterialTheme.typography.displaySmall)
+        }
         Spacer(Modifier.height(10.dp))
         Text(
             "ส่งรูป วิดีโอ เสียง และ PDF ไป PC ได้ในแตะเดียว และแปลงไฟล์ได้ทั้งบนโทรศัพท์และ PC",
@@ -161,7 +167,7 @@ fun PairScreen(prefs: Prefs, onPaired: () -> Unit, onCancel: (() -> Unit)?) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 listOf(
-                    "ติดตั้ง Relay และ Tailscale บน PC",
+                    "ติดตั้ง YeetFlip และ Tailscale บน PC",
                     "ล็อกอิน Tailscale บัญชีเดียวกันทั้ง PC และโทรศัพท์",
                     "บน PC กดการ์ดอุปกรณ์มุมล่างซ้าย แล้วสแกน QR",
                 ).forEachIndexed { i, s ->
@@ -176,18 +182,18 @@ fun PairScreen(prefs: Prefs, onPaired: () -> Unit, onCancel: (() -> Unit)?) {
             }
         }
         Spacer(Modifier.height(24.dp))
-        Button(
+        GradientButton(
+            "สแกน QR จาก PC",
             onClick = {
                 scanner.launch(ScanOptions().apply {
                     setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                    setPrompt("สแกน QR บนหน้าจอ Relay ใน PC")
+                    setPrompt("สแกน QR บนหน้าจอ YeetFlip ใน PC")
                     setBeepEnabled(false)
                     setOrientationLocked(false)
                 })
             },
             modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(18.dp),
-        ) { Text("สแกน QR จาก PC", fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+        )
         Spacer(Modifier.height(20.dp))
         OutlinedTextField(
             value = manual,
@@ -322,7 +328,9 @@ fun HomeScreen(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 LargeTopAppBar(
-                    title = { Text("Relay", fontWeight = FontWeight.Bold) },
+                    title = {
+                        Image(painterResource(R.drawable.brand_wordmark), contentDescription = "YeetFlip", modifier = Modifier.height(32.dp))
+                    },
                     actions = { TextButton(onClick = { showSettings = true }) { Text("ตั้งค่า", fontSize = 16.sp) } },
                     scrollBehavior = scroll,
                     colors = TopAppBarDefaults.largeTopAppBarColors(
@@ -352,7 +360,7 @@ fun HomeScreen(
                 if (!hasMedia) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Column(Modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Relay ต้องเข้าถึงรูปและวิดีโอเพื่อแสดงและส่ง", textAlign = TextAlign.Center)
+                            Text("YeetFlip ต้องเข้าถึงรูปและวิดีโอเพื่อแสดงและส่ง", textAlign = TextAlign.Center)
                             Spacer(Modifier.height(12.dp))
                             Button(onClick = { permLauncher.launch(Perms.request()) }) { Text("อนุญาตการเข้าถึง") }
                         }
@@ -426,17 +434,17 @@ fun HomeScreen(
                                 shape = RoundedCornerShape(16.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
                             ) { Text("แปลง", fontWeight = FontWeight.SemiBold) }
-                            Button(
+                            GradientButton(
+                                "ส่งไป ${target?.name ?: "PC"}",
                                 onClick = {
-                                    val pc = target ?: return@Button
+                                    val pc = target ?: return@GradientButton
                                     job = Jobs.send(ctx, selected.toList(), category, pc.id)
                                     jobLabel = "ส่ง ${selected.size} รายการไป ${pc.name}"
                                     selected.clear()
                                 },
                                 enabled = target != null,
                                 modifier = Modifier.weight(2f).height(52.dp),
-                                shape = RoundedCornerShape(16.dp),
-                            ) { Text("ส่งไป ${target?.name ?: "PC"}", fontWeight = FontWeight.SemiBold, maxLines = 1) }
+                            )
                         }
                     }
                 }
@@ -503,7 +511,7 @@ private fun Tile(
         }
         Box(
             Modifier.align(Alignment.TopEnd).padding(7.dp).size(24.dp).clip(CircleShape)
-                .background(if (isSel) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.16f))
+                .then(if (isSel) Modifier.background(Brand) else Modifier.background(Color.Black.copy(alpha = 0.16f)))
                 .border(1.5.dp, Color.White, CircleShape),
             contentAlignment = Alignment.Center,
         ) { if (isSel) Text("✓", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
@@ -577,7 +585,7 @@ private fun SettingsSheet(
                 }
             }
             Text(
-                "ไฟล์ที่แปลงบนโทรศัพท์อยู่ในโฟลเดอร์ Relay ของรูปภาพ วิดีโอ เพลง หรือดาวน์โหลด",
+                "ไฟล์ที่แปลงบนโทรศัพท์อยู่ในโฟลเดอร์ YeetFlip ของรูปภาพ วิดีโอ เพลง หรือดาวน์โหลด",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
