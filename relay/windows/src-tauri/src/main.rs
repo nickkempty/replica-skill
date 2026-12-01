@@ -18,6 +18,7 @@ struct AppState {
     server_error: Option<String>,
     /// Files Relay produced by converting; the UI may reveal or copy these.
     converted: Arc<Mutex<HashSet<PathBuf>>>,
+    tools: Arc<convert::Tools>,
     next_job: AtomicU64,
 }
 
@@ -47,10 +48,24 @@ struct ConvertEvent {
     name: String,
     progress: f32,
     done: bool,
+    /// First output (what "show in Explorer" opens).
     output: Option<String>,
     output_name: Option<String>,
+    /// All outputs; a PDF gives one image per page.
+    outputs: Vec<String>,
     error: Option<String>,
     in_library: bool,
+}
+
+/// pdfium ships next to Relay.exe as a resource; RELAY_PDFIUM overrides it (development).
+fn pdfium_path(app: &AppHandle) -> Option<PathBuf> {
+    let name = if cfg!(windows) { "pdfium.dll" } else { "libpdfium.so" };
+    std::env::var_os("RELAY_PDFIUM")
+        .map(PathBuf::from)
+        .into_iter()
+        .chain(app.path().resource_dir().ok().map(|d| d.join(name)))
+        .chain(std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join(name))))
+        .find(|p| p.exists())
 }
 
 /// ffmpeg ships next to Relay.exe; fall back to one on PATH (development).
@@ -99,36 +114,38 @@ fn convert_files(app: AppHandle, state: State<AppState>, paths: Vec<String>, tar
     let count = jobs.len();
     let converted = state.converted.clone();
     let lib = state.lib.clone();
+    let tools = state.tools.clone();
     std::thread::spawn(move || {
-        let ffmpeg = ffmpeg_path();
         for (job, src, t) in jobs {
             let name = src.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-            let out = convert::output_path(&src, &t);
-            let ev = |progress: f32, done: bool, error: Option<String>| ConvertEvent {
+            let planned = convert::output_path(&src, &t).file_name().map(|n| n.to_string_lossy().to_string());
+            let in_library = lib.ensure_inside(&src).is_ok();
+            let ev = |progress: f32, done: bool, outs: &[PathBuf], error: Option<String>| ConvertEvent {
                 job,
                 name: name.clone(),
                 progress,
                 done,
-                output: done.then(|| out.to_string_lossy().to_string()).filter(|_| error.is_none()),
-                output_name: out.file_name().map(|n| n.to_string_lossy().to_string()),
-                in_library: lib.ensure_inside(&src).is_ok(),
+                output: outs.first().map(|o| o.to_string_lossy().to_string()),
+                output_name: outs.first().and_then(|o| o.file_name()).map(|n| n.to_string_lossy().to_string()).or(planned.clone()),
+                outputs: outs.iter().map(|o| o.to_string_lossy().to_string()).collect(),
+                in_library,
                 error,
             };
-            let _ = app.emit("convert", ev(0.0, false, None));
+            let _ = app.emit("convert", ev(0.0, false, &[], None));
             let mut last = 0.0f32;
-            let result = convert::convert(&src, &t, &out, &ffmpeg, &mut |p| {
+            let result = convert::convert_all(&src, &t, &tools, &mut |p| {
                 if p - last >= 0.02 || p >= 1.0 {
                     last = p;
-                    let _ = app.emit("convert", ev(p, false, None));
+                    let _ = app.emit("convert", ev(p, false, &[], None));
                 }
             });
             match result {
-                Ok(()) => {
-                    converted.lock().unwrap().insert(out.clone());
-                    let _ = app.emit("convert", ev(1.0, true, None));
+                Ok(outs) => {
+                    converted.lock().unwrap().extend(outs.iter().cloned());
+                    let _ = app.emit("convert", ev(1.0, true, &outs, None));
                 }
                 Err(e) => {
-                    let _ = app.emit("convert", ev(0.0, true, Some(e.to_string())));
+                    let _ = app.emit("convert", ev(0.0, true, &[], Some(e.to_string())));
                 }
             }
         }
@@ -290,14 +307,15 @@ fn main() {
             let cfg = Config::load_or_create(&app.path().app_config_dir()?.join("config.json"))?;
 
             let handle = app.handle().clone();
+            let tools = Arc::new(convert::Tools { ffmpeg: ffmpeg_path(), pdfium: pdfium_path(app.handle()) });
             let server_error = match relay_core::bind(cfg.port) {
                 Ok(server) => {
-                    relay_core::serve(server, lib.clone(), cfg.token.clone(), relay_core::pc_name(), move |photo| {
+                    relay_core::serve(server, lib.clone(), tools.clone(), cfg.token.clone(), relay_core::pc_name(), move |photo| {
                         let _ = handle.emit("photo-received", &photo);
                         let _ = handle
                             .notification()
                             .builder()
-                            .title("ได้รับรูปใหม่จากโทรศัพท์")
+                            .title("ได้รับไฟล์ใหม่จากโทรศัพท์")
                             .body(format!("{} · หมวด {}", photo.name, photo.category))
                             .show();
                     });
@@ -310,6 +328,7 @@ fn main() {
                 cfg,
                 server_error,
                 converted: Arc::new(Mutex::new(HashSet::new())),
+                tools,
                 next_job: AtomicU64::new(1),
             });
 

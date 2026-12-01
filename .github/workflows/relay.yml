@@ -44,10 +44,20 @@ jobs:
           $exe = Get-ChildItem ffmpeg-dl -Recurse -Filter ffmpeg.exe | Select-Object -First 1
           Copy-Item $exe.FullName src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe
           Add-Content $env:GITHUB_PATH $exe.DirectoryName
+      - name: Fetch pdfium (PDF to image)
+        shell: pwsh
+        working-directory: relay/windows
+        run: |
+          Invoke-WebRequest https://github.com/bblanchon/pdfium-binaries/releases/latest/download/pdfium-win-x64.tgz -OutFile pdfium.tgz
+          New-Item -ItemType Directory -Force pdfium-dl | Out-Null
+          tar -xzf pdfium.tgz -C pdfium-dl
+          Copy-Item pdfium-dl/bin/pdfium.dll src-tauri/binaries/pdfium.dll
       - run: npm ci
         working-directory: relay/windows
       - run: cargo test -p relay-core
         working-directory: relay/windows
+        env:
+          RELAY_PDFIUM: ${{ github.workspace }}/relay/windows/src-tauri/binaries/pdfium.dll
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -12,7 +12,15 @@ pub enum Kind {
     Image,
     Video,
     Audio,
+    Pdf,
     Unknown,
+}
+
+/// The external engines conversion can use. `pdfium` is the path to the pdfium library file.
+#[derive(Debug, Clone)]
+pub struct Tools {
+    pub ffmpeg: PathBuf,
+    pub pdfium: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -53,6 +61,15 @@ const VIDEO_TARGETS: [Target; 8] = [
     t("avi", "AVI", "", "avi"),
 ];
 
+const PDF_TARGETS: [Target; 6] = [
+    t("jpg", "JPG", "", "jpg"),
+    t("png", "PNG", "", "png"),
+    t("webp", "WEBP", "", "webp"),
+    t("tiff", "TIFF", "", "tiff"),
+    t("bmp", "BMP", "", "bmp"),
+    t("jpg70", "JPG", "70%", "jpg"),
+];
+
 const AUDIO_TARGETS: [Target; 6] = [
     t("mp3", "MP3", "", "mp3"),
     t("m4a", "M4A", "", "m4a"),
@@ -71,8 +88,11 @@ pub fn kind_of(path: &Path) -> Kind {
         "jpg" | "jpeg" | "png" | "webp" | "gif" | "bmp" | "ico" | "tif" | "tiff" | "heic" | "heif" | "avif" => {
             Kind::Image
         }
-        "mp4" | "mov" | "m4v" | "mkv" | "webm" | "avi" | "wmv" | "flv" | "3gp" | "mts" | "m2ts" | "ts" => Kind::Video,
-        "mp3" | "m4a" | "aac" | "wav" | "ogg" | "oga" | "opus" | "flac" | "wma" | "amr" => Kind::Audio,
+        "mp4" | "mov" | "m4v" | "mkv" | "webm" | "avi" | "wmv" | "flv" | "3gp" | "3g2" | "mts" | "m2ts" | "ts" | "mpg"
+        | "mpeg" | "ogv" | "f4v" | "asf" => Kind::Video,
+        "mp3" | "m4a" | "m4b" | "aac" | "wav" | "ogg" | "oga" | "opus" | "flac" | "wma" | "amr" | "aif" | "aiff"
+        | "caf" | "mka" | "ac3" => Kind::Audio,
+        "pdf" => Kind::Pdf,
         _ => Kind::Unknown,
     }
 }
@@ -85,6 +105,7 @@ pub fn targets_for(path: &Path) -> Vec<Target> {
         Kind::Image => &IMAGE_TARGETS,
         Kind::Video => &VIDEO_TARGETS,
         Kind::Audio => &AUDIO_TARGETS,
+        Kind::Pdf => &PDF_TARGETS,
         Kind::Unknown => &[],
     };
     list.iter().filter(|t| !same(t)).cloned().collect()
@@ -133,6 +154,7 @@ pub fn convert(src: &Path, target: &Target, out: &Path, ffmpeg: &Path, progress:
     let result = match kind_of(src) {
         Kind::Image => convert_image(src, target, out, ffmpeg),
         Kind::Video | Kind::Audio => run_ffmpeg(ffmpeg, &ffmpeg_args(src, target, out), progress),
+        Kind::Pdf => Err(err("ใช้ convert_all สำหรับ PDF")),
         Kind::Unknown => Err(err("ไฟล์ชนิดนี้ยังแปลงไม่ได้")),
     };
     if result.is_err() {
@@ -144,8 +166,6 @@ pub fn convert(src: &Path, target: &Target, out: &Path, ffmpeg: &Path, progress:
 }
 
 fn convert_image(src: &Path, target: &Target, out: &Path, ffmpeg: &Path) -> Result<(), ConvertError> {
-    use image::imageops::FilterType;
-    use image::{DynamicImage, ImageFormat};
 
     let img = match image::open(src) {
         Ok(i) => i,
@@ -163,6 +183,13 @@ fn convert_image(src: &Path, target: &Target, out: &Path, ffmpeg: &Path) -> Resu
         }
     };
 
+    encode(img, target, out)
+}
+
+/// Writes an already-decoded image in the target's format.
+fn encode(img: image::DynamicImage, target: &Target, out: &Path) -> Result<(), ConvertError> {
+    use image::imageops::FilterType;
+    use image::{DynamicImage, ImageFormat};
     let save_err = |e: &dyn std::fmt::Display| err(format!("บันทึกไฟล์ไม่ได้: {e}"));
     match target.id {
         "jpg" | "jpg70" => {
@@ -217,6 +244,51 @@ fn write_pdf(img: &image::DynamicImage, out: &Path) -> std::io::Result<()> {
     }
     pdf.extend_from_slice(format!("trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n", offsets.len() + 1).as_bytes());
     std::fs::write(out, pdf)
+}
+
+/// Converts to one or more files (a PDF gives one image per page) and returns them.
+pub fn convert_all(src: &Path, target: &Target, tools: &Tools, progress: &mut dyn FnMut(f32)) -> Result<Vec<PathBuf>, ConvertError> {
+    if kind_of(src) == Kind::Pdf {
+        let outs = render_pdf(src, target, tools, progress)?;
+        progress(1.0);
+        return Ok(outs);
+    }
+    let out = output_path(src, target);
+    convert(src, target, &out, &tools.ffmpeg, progress)?;
+    Ok(vec![out])
+}
+
+fn render_pdf(src: &Path, target: &Target, tools: &Tools, progress: &mut dyn FnMut(f32)) -> Result<Vec<PathBuf>, ConvertError> {
+    use pdfium_render::prelude::*;
+    let lib = tools.pdfium.as_ref().ok_or_else(|| err("ไม่พบตัวอ่าน PDF ลองติดตั้ง Relay ใหม่"))?;
+    let bindings = Pdfium::bind_to_library(lib).map_err(|_| err("ไม่พบตัวอ่าน PDF ลองติดตั้ง Relay ใหม่"))?;
+    let pdfium = Pdfium::new(bindings);
+    let doc = pdfium.load_pdf_from_file(src, None).map_err(|_| err("เปิด PDF นี้ไม่ได้ (อาจมีรหัสผ่านหรือไฟล์เสีย)"))?;
+    let pages = doc.pages();
+    let count = pages.len() as usize;
+    if count == 0 {
+        return Err(err("PDF นี้ไม่มีหน้า"));
+    }
+    let stem = src.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "page".into());
+    let dir = src.parent().map(Path::to_path_buf).unwrap_or_default();
+    let mut outs = Vec::with_capacity(count);
+    for (i, page) in pages.iter().enumerate() {
+        // 200 dpi, capped so huge posters stay manageable.
+        let scale = 200.0 / 72.0;
+        let w = ((page.width().value * scale) as i32).clamp(1, 6000);
+        let h = ((page.height().value * scale) as i32).clamp(1, 6000);
+        let cfg = PdfRenderConfig::new().set_target_width(w).set_maximum_height(h);
+        let img = page.render_with_config(&cfg).map_err(|_| err(format!("แสดงหน้า {} ไม่ได้", i + 1)))?.as_image();
+        let out = if count == 1 {
+            output_path(src, target)
+        } else {
+            output_path(&dir.join(format!("{stem} p{}.pdf", i + 1)), target)
+        };
+        encode(img, target, &out)?;
+        outs.push(out);
+        progress(((i + 1) as f32 / count as f32).min(0.99));
+    }
+    Ok(outs)
 }
 
 pub fn ffmpeg_args(src: &Path, target: &Target, out: &Path) -> Vec<String> {
@@ -356,6 +428,58 @@ mod tests {
             let img = image::open(&out).unwrap_or_else(|e| panic!("{id}: {e}"));
             if id == "ico" { assert!(img.width() <= 256) } else { assert_eq!(img.width(), 2000) }
         }
+    }
+
+    /// Set RELAY_PDFIUM to the pdfium library file to run this.
+    #[test]
+    fn pdf_pages_become_images() {
+        let Ok(lib) = std::env::var("RELAY_PDFIUM") else {
+            eprintln!("RELAY_PDFIUM not set; skipping");
+            return;
+        };
+        let tools = Tools { ffmpeg: "ffmpeg".into(), pdfium: Some(lib.into()) };
+        let dir = tempfile::tempdir().unwrap();
+        // Make a 2-page PDF: two single-page PDFs from images can't merge here, so
+        // render a 1-page one first and check page naming with a hand-made 2-page file.
+        let png = dir.path().join("scan.png");
+        image::RgbaImage::from_pixel(800, 1000, image::Rgba([200, 30, 30, 255])).save(&png).unwrap();
+        let one = dir.path().join("scan.pdf");
+        convert(&png, &find_target(&png, "pdf").unwrap(), &one, Path::new("ffmpeg"), &mut |_| {}).unwrap();
+        let outs = convert_all(&one, &find_target(&one, "png").unwrap(), &tools, &mut |_| {}).unwrap();
+        assert_eq!(outs.len(), 1);
+        assert_eq!(outs[0].file_name().unwrap(), "scan (2).png", "scan.png already exists");
+        let img = image::open(&outs[0]).unwrap();
+        assert!(img.width() >= 1600, "rendered at 200 dpi, got {}", img.width());
+        let px = img.to_rgb8().get_pixel(img.width() / 2, img.height() / 2).0;
+        assert!(px[0] > 150 && px[1] < 80, "page content survives: {px:?}");
+
+        let two = dir.path().join("two.pdf");
+        std::fs::write(&two, two_page_pdf()).unwrap();
+        let outs = convert_all(&two, &find_target(&two, "jpg").unwrap(), &tools, &mut |_| {}).unwrap();
+        let names: Vec<_> = outs.iter().map(|p| p.file_name().unwrap().to_string_lossy().to_string()).collect();
+        assert_eq!(names, ["two p1.jpg", "two p2.jpg"]);
+    }
+
+    fn two_page_pdf() -> Vec<u8> {
+        let objs = [
+            "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
+            "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>".to_string(),
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 300] >>".to_string(),
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 300] >>".to_string(),
+        ];
+        let mut pdf = b"%PDF-1.4\n".to_vec();
+        let mut offs = vec![];
+        for (i, o) in objs.iter().enumerate() {
+            offs.push(pdf.len());
+            pdf.extend_from_slice(format!("{} 0 obj\n{o}\nendobj\n", i + 1).as_bytes());
+        }
+        let x = pdf.len();
+        pdf.extend_from_slice(format!("xref\n0 {}\n0000000000 65535 f \n", objs.len() + 1).as_bytes());
+        for o in offs {
+            pdf.extend_from_slice(format!("{o:010} 00000 n \n").as_bytes());
+        }
+        pdf.extend_from_slice(format!("trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{x}\n%%EOF\n", objs.len() + 1).as_bytes());
+        pdf
     }
 
     #[test]

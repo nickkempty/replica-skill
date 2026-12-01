@@ -1,117 +1,311 @@
 const { invoke, convertFileSrc } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
 
-const COLORS = ['#0a6cff', '#e08a00', '#1f9d55', '#c2417a', '#7c5cff'];
 const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = (ms) => new Date(ms).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
-const size = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
+const size = (b) => (b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
+const extOf = (n) => (String(n).split('.').pop() || '').toUpperCase();
+const icon = (id) => `<svg><use href="#i-${id}"/></svg>`;
+
+const CAT_COLORS = ['#007aff', '#ff9500', '#34c759', '#ff2d55', '#af52de'];
+const KINDS = [
+  { v: 'all', n: 'ทั้งหมด', ic: 'all' },
+  { v: 'image', n: 'รูปภาพ', ic: 'image' },
+  { v: 'video', n: 'วิดีโอ', ic: 'video' },
+  { v: 'audio', n: 'เสียง', ic: 'audio' },
+  { v: 'pdf', n: 'เอกสาร PDF', ic: 'pdf' },
+];
+const KIND_ICON = { image: 'image', video: 'video', audio: 'audio', pdf: 'pdf' };
 
 let cats = [];
 let photos = [];
 let view = 'all';
+let query = '';
 let unread = 0;
 const fresh = new Set();
-let current = null;
+const selected = new Set(); // paths
+let selecting = false;
+let anchor = null; // last clicked path, for shift-range
+let visible = []; // current filtered list, in display order
+let current = null; // item open in the viewer
 
-const color = (c) => COLORS[Math.max(0, cats.indexOf(c)) % COLORS.length];
+const color = (c) => CAT_COLORS[Math.max(0, cats.indexOf(c)) % CAT_COLORS.length];
+const byPath = (p) => photos.find((x) => x.path === p);
+
+// ---------- navigation ----------
 
 function renderNav() {
-  const count = (c) => photos.filter((p) => p.category === c).length;
+  const count = (fn) => photos.filter(fn).length;
+  const item = (v, label, lead, n, extra = '') =>
+    `<button class="nav ${view === v ? 'on' : ''}" data-v="${esc(v)}">${lead}<span>${esc(label)}</span>${extra || `<span class="ct">${n}</span>`}</button>`;
   $('#nav').innerHTML =
-    `<button class="nav ${view === 'all' ? 'on' : ''}" data-v="all"><span class="sw"></span>ทั้งหมด${
-      unread ? `<span class="badge">${unread}</span>` : `<span class="ct">${photos.length}</span>`
-    }</button><div class="grp">หมวดหมู่</div>` +
-    cats
-      .map(
-        (c) =>
-          `<button class="nav ${view === c ? 'on' : ''}" data-v="${esc(c)}"><span class="sw" style="background:${color(c)}"></span>${esc(c)}<span class="ct">${count(c)}</span></button>`
-      )
-      .join('') +
-    `<div class="grp">เครื่องมือ</div><button class="nav ${view === 'convert' ? 'on' : ''}" data-v="convert"><span class="sw sw-conv"></span>แปลงไฟล์${
-      jobsRunning() ? `<span class="badge">${jobsRunning()}</span>` : ''
-    }</button>`;
+    `<div class="grp">คลัง</div>` +
+    KINDS.map((k) =>
+      item(k.v, k.n, icon(k.ic), k.v === 'all' ? photos.length : count((p) => p.kind === k.v), k.v === 'all' && unread ? `<span class="badge">${unread}</span>` : '')
+    ).join('') +
+    `<div class="grp">หมวดหมู่</div>` +
+    cats.map((c) => item(c, c, `<span class="dot" style="background:${color(c)}"></span>`, count((p) => p.category === c))).join('') +
+    `<div class="grp">เครื่องมือ</div>` +
+    item('convert', 'แปลงไฟล์', icon('wheel'), 0, jobsRunning() ? `<span class="badge">${jobsRunning()}</span>` : '<span class="ct"></span>');
 }
 
-function renderGrid() {
+function filtered() {
+  let list = photos;
+  if (KINDS.some((k) => k.v === view) && view !== 'all') list = list.filter((p) => p.kind === view);
+  else if (cats.includes(view)) list = list.filter((p) => p.category === view);
+  if (query) list = list.filter((p) => p.name.toLowerCase().includes(query));
+  return list;
+}
+
+function viewTitle() {
+  return KINDS.find((k) => k.v === view)?.n ?? (view === 'convert' ? 'แปลงไฟล์' : view);
+}
+
+// ---------- grid ----------
+
+function dayLabel(ms) {
+  const d = new Date(ms);
+  const today = new Date();
+  const y = new Date(); y.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return 'วันนี้';
+  if (d.toDateString() === y.toDateString()) return 'เมื่อวาน';
+  return d.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}) });
+}
+
+function tileHtml(p) {
+  const k = p.kind;
+  const media =
+    k === 'image'
+      ? `<img loading="lazy" data-src="${convertFileSrc(p.path)}" alt="">`
+      : k === 'video'
+      ? `<video muted preload="none" data-src="${convertFileSrc(p.path)}#t=0.5"></video>`
+      : '';
+  const glyph = `<span class="glyph">${icon(KIND_ICON[k] || 'pdf')}<b>${esc(extOf(p.name))}</b></span>`;
+  const tag = k === 'video' ? `<span class="tag"><svg><use href="#i-play"/></svg>${esc(extOf(p.name))}</span>` : '';
+  return `<button class="tile k-${k} ${selected.has(p.path) ? 'sel' : ''} ${fresh.has(p.path) ? 'new' : ''}" data-p="${esc(p.path)}" title="${esc(p.name)}">
+    ${media}${glyph}${tag}<span class="cap">${esc(p.name)}</span><span class="chk" data-chk>${icon('check')}</span></button>`;
+}
+
+const lazy = new IntersectionObserver(
+  (entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      const el = e.target;
+      lazy.unobserve(el);
+      el.src = el.dataset.src;
+      el.onerror = () => { el.hidden = true; };
+    }
+  },
+  { root: $('#main'), rootMargin: '400px' }
+);
+
+function renderContent() {
+  $('#title').textContent = viewTitle();
+  document.body.classList.toggle('selecting', selecting || selected.size > 0);
+  $('#selectMode').classList.toggle('on', selecting);
+  $('#selectMode span').textContent = selecting ? 'เสร็จ' : 'เลือก';
   if (view === 'convert') return renderConvert();
-  const list = view === 'all' ? photos : photos.filter((p) => p.category === view);
-  $('#title').textContent = view === 'all' ? 'ทั้งหมด' : view;
   $('#openFolder').hidden = false;
-  $('#sub').textContent = `${list.length} รูป · เก็บไว้ในโฟลเดอร์ Pictures\\Relay`;
-  if (!list.length) {
-    $('#grid').innerHTML = photos.length
-      ? `<div class="empty"><h2>ยังไม่มีรูปในหมวดนี้</h2><p>เลือกหมวด “${esc(view)}” บนโทรศัพท์ก่อนกดส่ง</p></div>`
-      : `<div class="empty"><h2>พร้อมรับรูปแล้ว</h2><p>จับคู่โทรศัพท์ครั้งแรก แล้วรูปที่ส่งมาจะแสดงตรงนี้</p><button class="btn pri" data-act="pair">จับคู่โทรศัพท์</button></div>`;
+  $('#selectMode').hidden = false;
+  $('.search').hidden = false;
+  visible = filtered();
+  $('#sub').textContent = `${visible.length} รายการ` + (query ? ` ที่ตรงกับ “${query}”` : ' · Pictures\\Relay');
+  if (!visible.length) {
+    $('#content').innerHTML = photos.length
+      ? `<div class="empty"><span class="em-ic">${icon('search')}</span><h2>ไม่มีไฟล์ในส่วนนี้</h2><p>${query ? 'ลองค้นหาด้วยคำอื่น' : `ส่งไฟล์จากโทรศัพท์โดยเลือกหมวด “${esc(view)}”`}</p></div>`
+      : `<div class="empty"><span class="em-ic">${icon('phone')}</span><h2>พร้อมรับไฟล์แล้ว</h2><p>จับคู่โทรศัพท์ครั้งแรก แล้วรูป วิดีโอ เสียง และ PDF ที่ส่งมาจะแสดงตรงนี้</p><button class="btn pri" data-act="pair">จับคู่โทรศัพท์</button></div>`;
+    renderSelbar();
     return;
   }
-  $('#grid').innerHTML = list
-    .map(
-      (p, i) => `<button class="card ${fresh.has(p.path) ? 'new' : ''}" data-i="${i}">
-      <span class="img"><img loading="lazy" src="${convertFileSrc(p.path)}" alt=""></span>
-      <span class="meta"><b>${esc(p.name)}</b></span>
-      <span class="meta"><span>${when(p.received_ms)}</span><span style="color:${color(p.category)}">${esc(p.category)}</span></span>
-    </button>`
-    )
+  const groups = [];
+  for (const p of visible) {
+    const label = dayLabel(p.received_ms);
+    const last = groups[groups.length - 1];
+    if (last && last.label === label) last.items.push(p);
+    else groups.push({ label, items: [p] });
+  }
+  $('#content').innerHTML = groups
+    .map((g) => `<section class="day"><h3>${esc(g.label)}<small>${g.items.length} รายการ</small></h3><div class="grid">${g.items.map(tileHtml).join('')}</div></section>`)
     .join('');
-  $('#grid').dataset.view = view;
-  $('#openFolder').hidden = false;
-  $('#grid')._list = list;
+  document.querySelectorAll('#content [data-src]').forEach((el) => lazy.observe(el));
+  renderSelbar();
 }
 
 function render() {
   renderNav();
-  renderGrid();
+  renderContent();
 }
 
-function toast(title, text, img) {
-  const t = document.createElement('div');
-  t.className = 'toast';
-  t.innerHTML = `${img ? `<img src="${img}" alt="">` : '<span class="tick">✓</span>'}<div><b>${esc(title)}</b>${text ? `<span>${esc(text)}</span>` : ''}</div>`;
-  t.onclick = () => t.remove();
-  $('#toasts').prepend(t);
-  setTimeout(() => t.remove(), 4500);
-  return t;
+// ---------- selection ----------
+
+function setSel(paths) {
+  selected.clear();
+  paths.forEach((p) => selected.add(p));
+  syncSelection();
 }
 
-function openPreview(p) {
+function syncSelection() {
+  document.querySelectorAll('.tile').forEach((t) => t.classList.toggle('sel', selected.has(t.dataset.p)));
+  document.body.classList.toggle('selecting', selecting || selected.size > 0);
+  renderSelbar();
+}
+
+function renderSelbar() {
+  const n = selected.size;
+  $('#selbar').hidden = n === 0 || view === 'convert';
+  if (!n) return;
+  const items = [...selected].map(byPath).filter(Boolean);
+  $('#selCount').textContent = `เลือก ${n} รายการ`;
+  $('#selCopy').disabled = !(n === 1 && items[0]?.kind === 'image');
+  $('#selMove').innerHTML = `<option value="" selected disabled>ย้ายไปหมวด…</option>` + cats.map((c) => `<option>${esc(c)}</option>`).join('');
+}
+
+function clickTile(path, e) {
+  if (e.shiftKey && anchor) {
+    const ids = visible.map((p) => p.path);
+    const [a, b] = [ids.indexOf(anchor), ids.indexOf(path)].sort((x, y) => x - y);
+    if (a >= 0 && b >= 0) ids.slice(a, b + 1).forEach((p) => selected.add(p));
+    syncSelection();
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || selecting || e.target.closest('[data-chk]') || selected.size) {
+    selected.has(path) ? selected.delete(path) : selected.add(path);
+    anchor = path;
+    syncSelection();
+    return;
+  }
+  anchor = path;
+  openViewer(byPath(path));
+}
+
+$('#content').addEventListener('click', (e) => {
+  if (e.target.closest('[data-act=pair]')) return showPairing();
+  const d = e.target.closest('[data-d]');
+  if (d) return invoke('reveal', { path: doneList[+d.dataset.d].output });
+  const t = e.target.closest('.tile');
+  if (t) clickTile(t.dataset.p, e);
+});
+
+$('#content').addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  const t = e.target.closest('.tile');
+  if (!t) return;
+  if (!selected.has(t.dataset.p)) setSel([t.dataset.p]);
+  openWheel([...selected], e.clientX, e.clientY);
+});
+
+$('#selectMode').onclick = () => {
+  selecting = !selecting;
+  if (!selecting) selected.clear();
+  renderContent();
+};
+$('#selClear').onclick = () => { selecting = false; setSel([]); renderContent(); };
+$('#selConvert').onclick = () => {
+  const r = $('#selbar').getBoundingClientRect();
+  openWheel([...selected], r.left + r.width / 2, r.top - 200);
+};
+$('#selCopy').onclick = () => copyImage([...selected][0]);
+$('#selReveal').onclick = () => invoke('reveal', { path: [...selected][0] });
+$('#selMove').onchange = async (e) => {
+  const cat = e.target.value;
+  let moved = 0;
+  for (const p of [...selected]) {
+    try {
+      const m = await invoke('move_photo', { path: p, category: cat });
+      photos = photos.map((x) => (x.path === p ? m : x));
+      selected.delete(p);
+      selected.add(m.path);
+      moved++;
+    } catch (err) {
+      toast('ย้ายไม่ได้', String(err));
+    }
+  }
+  if (moved) toast(`ย้าย ${moved} รายการไปหมวด “${cat}” แล้ว`);
+  render();
+};
+
+// ---------- viewer ----------
+
+function openViewer(p) {
+  if (!p) return;
   current = p;
   fresh.delete(p.path);
-  $('#pvImg').src = convertFileSrc(p.path);
-  $('#pvName').textContent = p.name;
-  $('#pvMeta').innerHTML = `<dt>ได้รับ</dt><dd>${when(p.received_ms)}</dd><dt>ขนาด</dt><dd>${size(p.size)}</dd><dt>หมวด</dt><dd>${esc(p.category)}</dd>`;
-  $('#pvMove').innerHTML = cats.map((c) => `<option ${c === p.category ? 'selected' : ''}>${esc(c)}</option>`).join('');
-  $('#preview').hidden = false;
-  $('#pvCopy').focus();
+  const src = convertFileSrc(p.path);
+  const stage = $('#vStage');
+  stage.innerHTML =
+    p.kind === 'image'
+      ? `<img src="${src}" alt="">`
+      : p.kind === 'video'
+      ? `<video src="${src}" controls autoplay></video>`
+      : p.kind === 'audio'
+      ? `<div class="v-audio"><span class="glyph-big">${icon('audio')}</span><b>${esc(p.name)}</b><audio src="${src}" controls autoplay></audio></div>`
+      : `<iframe src="${src}" title="${esc(p.name)}"></iframe>`;
+  $('#vName').textContent = p.name;
+  $('#vMeta').innerHTML = `<dt>ได้รับ</dt><dd>${when(p.received_ms)}</dd><dt>ขนาด</dt><dd>${size(p.size)}</dd><dt>ชนิด</dt><dd>${esc(extOf(p.name))}</dd>`;
+  $('#vMove').innerHTML = cats.map((c) => `<option ${c === p.category ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  $('#vCopy').hidden = p.kind !== 'image';
+  $('#viewer').hidden = false;
+  $('#vConvert').focus();
 }
 
-function closePreview() {
-  $('#preview').hidden = true;
+function closeViewer() {
+  $('#vStage').innerHTML = '';
+  $('#viewer').hidden = true;
   current = null;
-  renderGrid();
+  renderContent();
 }
 
-async function copyCurrent() {
-  if (!current) return;
+async function copyImage(path) {
   try {
-    await invoke('copy_image', { path: current.path });
+    await invoke('copy_image', { path });
     toast('คัดลอกรูปแล้ว', 'วางใน LINE, Word หรือ Excel ได้เลย');
   } catch (e) {
     toast('คัดลอกไม่ได้', String(e));
   }
 }
 
+$('#vClose').onclick = closeViewer;
+$('#vCopy').onclick = () => current && copyImage(current.path);
+$('#vReveal').onclick = () => current && invoke('reveal', { path: current.path });
+$('#vConvert').onclick = () => current && openWheel([current.path], innerWidth / 2 - 150, innerHeight / 2);
+$('#vMove').onchange = async (e) => {
+  try {
+    const m = await invoke('move_photo', { path: current.path, category: e.target.value });
+    photos = photos.map((p) => (p.path === current.path ? m : p));
+    current = m;
+    renderNav();
+    toast(`ย้ายไปหมวด “${m.category}” แล้ว`);
+  } catch (err) {
+    toast('ย้ายไม่ได้', String(err));
+  }
+};
+
+// ---------- toasts ----------
+
+function toast(title, text, img) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `${img ? `<img src="${img}" alt="">` : `<span class="tick">${icon('check')}</span>`}<div><b>${esc(title)}</b>${text ? `<span>${esc(text)}</span>` : ''}</div>`;
+  t.onclick = () => t.remove();
+  $('#toasts').prepend(t);
+  setTimeout(() => t.remove(), 4500);
+  return t;
+}
+
+// ---------- pairing + status ----------
+
 async function showPairing() {
   const p = await invoke('pairing');
   $('#qr').innerHTML = p.svg;
   $('#pairMeta').innerHTML = `<dt>PC</dt><dd>${esc(p.pc_name)}</dd><dt>ที่อยู่</dt><dd>${esc(p.hosts.join(', ') || '-')}</dd><dt>พอร์ต</dt><dd>${p.port}</dd>`;
-  const warn = p.server_error || (!p.has_tailscale ? 'ยังไม่พบ Tailscale บนเครื่องนี้ ตอนนี้ส่งได้เฉพาะตอนอยู่ Wi‑Fi เดียวกัน ติดตั้งและล็อกอิน Tailscale แล้วเปิดหน้านี้ใหม่' : '');
+  const warn = p.server_error || (!p.has_tailscale ? 'ยังไม่พบ Tailscale บนเครื่องนี้ ตอนนี้ส่งได้เฉพาะ Wi‑Fi เดียวกัน ติดตั้งและล็อกอิน Tailscale แล้วเปิดหน้านี้ใหม่' : '');
   $('#pairWarn').hidden = !warn;
   $('#pairWarn').textContent = warn;
   $('#copyLink').onclick = async () => {
     try {
       await navigator.clipboard.writeText(p.uri);
-      toast('คัดลอกลิงก์แล้ว', 'วางในช่อง “ใส่ลิงก์เอง” บนโทรศัพท์');
+      toast('คัดลอกลิงก์แล้ว', 'วางในช่อง “วางลิงก์จับคู่” บนโทรศัพท์');
     } catch {
       toast('คัดลอกไม่ได้', p.uri);
     }
@@ -121,54 +315,45 @@ async function showPairing() {
 
 async function refreshStatus() {
   const p = await invoke('pairing');
-  const s = $('#status');
-  s.classList.toggle('err', !!p.server_error || !p.has_tailscale);
-  s.textContent = p.server_error ? 'ไม่ได้รับรูป: พอร์ตถูกใช้' : p.has_tailscale ? 'พร้อมรับรูปจากทุกที่' : 'รับได้เฉพาะ Wi‑Fi เดียวกัน';
+  $('#pcName').textContent = p.pc_name;
+  $('#pairBtn').classList.toggle('err', !!p.server_error || !p.has_tailscale);
+  $('#status').textContent = p.server_error ? 'ไม่ได้รับไฟล์: พอร์ตถูกใช้' : p.has_tailscale ? 'พร้อมรับไฟล์จากทุกที่' : 'รับได้เฉพาะ Wi‑Fi เดียวกัน';
 }
+
+$('#pairBtn').onclick = showPairing;
+$('#pairDone').onclick = () => { $('#pair').hidden = true; refreshStatus(); };
+$('#pair').addEventListener('click', (e) => { if (e.target === $('#pair')) $('#pair').hidden = true; });
+$('#openFolder').onclick = () => invoke('reveal', { path: null });
+$('#q').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); renderContent(); });
 
 $('#nav').addEventListener('click', (e) => {
   const b = e.target.closest('.nav');
   if (!b) return;
   view = b.dataset.v;
   if (view === 'all') unread = 0;
+  setSel([]);
+  selecting = false;
+  $('#main').scrollTop = 0;
   render();
 });
-$('#grid').addEventListener('click', (e) => {
-  if (e.target.closest('[data-act=pair]')) return showPairing();
-  const c = e.target.closest('.card');
-  if (c) openPreview($('#grid')._list[+c.dataset.i]);
-});
-$('#grid').addEventListener('contextmenu', (e) => {
-  const c = e.target.closest('.card');
-  e.preventDefault();
-  if (c) openWheel([$('#grid')._list[+c.dataset.i].path], e.clientX, e.clientY);
-});
-$('#pairBtn').onclick = showPairing;
-$('#pairDone').onclick = () => { $('#pair').hidden = true; refreshStatus(); };
-$('#openFolder').onclick = () => invoke('reveal', { path: null });
-$('#pvClose').onclick = closePreview;
-$('#pvCopy').onclick = copyCurrent;
-$('#pvReveal').onclick = () => current && invoke('reveal', { path: current.path });
-$('#pvMove').onchange = async (e) => {
-  try {
-    const moved = await invoke('move_photo', { path: current.path, category: e.target.value });
-    photos = photos.map((p) => (p.path === current.path ? moved : p));
-    current = moved;
-    renderNav();
-    toast(`ย้ายไปหมวด “${moved.category}” แล้ว`);
-  } catch (err) {
-    toast('ย้ายไม่ได้', String(err));
-  }
-};
+
 document.addEventListener('keydown', (e) => {
+  if (e.target.matches('input, select') && e.key !== 'Escape') return;
   if (e.key === 'Escape') {
     if (wheel) closeWheel();
+    else if (!$('#viewer').hidden) closeViewer();
     else if (!$('#pair').hidden) $('#pair').hidden = true;
-    else if (!$('#preview').hidden) closePreview();
+    else if (selected.size || selecting) { selecting = false; setSel([]); renderContent(); }
+    return;
   }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && current && !window.getSelection().toString()) {
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key.toLowerCase() === 'a' && view !== 'convert') {
     e.preventDefault();
-    copyCurrent();
+    setSel(visible.map((p) => p.path));
+  }
+  if (mod && e.key.toLowerCase() === 'c' && !window.getSelection().toString()) {
+    const p = current || (selected.size === 1 ? byPath([...selected][0]) : null);
+    if (p && p.kind === 'image') { e.preventDefault(); copyImage(p.path); }
   }
 });
 
@@ -178,34 +363,24 @@ listen('photo-received', (e) => {
   fresh.add(p.path);
   if (view !== 'all' || document.hidden) unread++;
   render();
-  const t = toast('ได้รับรูปใหม่จากโทรศัพท์', `${p.name} · ${p.category}`, convertFileSrc(p.path));
-  t.onclick = () => { t.remove(); openPreview(p); };
+  const t = toast('ได้รับไฟล์ใหม่จากโทรศัพท์', `${p.name} · ${p.category}`, p.kind === 'image' ? convertFileSrc(p.path) : null);
+  t.onclick = () => { t.remove(); openViewer(p); };
 });
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && view === 'all') { unread = 0; renderNav(); }
 });
 
-(async () => {
-  cats = await invoke('categories');
-  photos = await invoke('list_photos');
-  render();
-  refreshStatus();
-  if (!photos.length) showPairing();
-})();
-
-
-// ---------- file conversion: the wheel ----------
+// ---------- conversion wheel ----------
 
 const R_IN = 66;
 const R_OUT = 172;
 let wheel = null; // { paths, targets, source, count, cx, cy, hover, dragging }
-const jobs = new Map(); // job id -> last convert event
-const doneList = []; // finished conversions this session, newest first
+const jobs = new Map();
+const doneList = [];
 
 const jobsRunning = () => [...jobs.values()].filter((j) => !j.done).length;
-const extOf = (n) => (n.split('.').pop() || '').toUpperCase();
-const BADGE = { MP3: '#7c5cff', MP4: '#0a6cff', MOV: '#c2417a', WEBM: '#1f9d55', GIF: '#e08a00', PNG: '#0a6cff', JPG: '#1f9d55', PDF: '#d93025', ICO: '#5a8f29' };
-const badge = (n) => `<span class="fmt" style="background:${BADGE[extOf(n)] || '#6e6e76'}">${esc(extOf(n))}</span>`;
+const BADGE = { MP3: '#ff2d55', M4A: '#ff2d55', WAV: '#ff2d55', MP4: '#007aff', MOV: '#5856d6', WEBM: '#34c759', GIF: '#ff9500', PNG: '#007aff', JPG: '#34c759', PDF: '#ff3b30', ICO: '#8e8e93' };
+const badge = (n) => `<span class="fmt" style="background:${BADGE[extOf(n)] || '#8e8e93'}">${esc(extOf(n))}</span>`;
 
 function sector(i, n) {
   const a0 = -Math.PI / 2 - Math.PI / n + (i * 2 * Math.PI) / n;
@@ -223,15 +398,15 @@ function renderWheel() {
       const r = (R_IN + R_OUT) / 2 + 4;
       const x = (r * Math.cos(mid)).toFixed(1);
       const y = (r * Math.sin(mid)).toFixed(1);
-      return `<g class="slice ${w.hover === i ? 'hot' : ''}" data-i="${i}">
+      return `<g class="slice ${w.hover === i ? 'hot' : ''}">
         <path d="${sector(i, n)}"></path>
         <text x="${x}" y="${t.sub ? +y - 4 : +y + 6}" class="lb">${esc(t.label)}</text>
-        ${t.sub ? `<text x="${x}" y="${+y + 14}" class="sb">${esc(t.sub)}</text>` : ''}
+        ${t.sub ? `<text x="${x}" y="${+y + 14}" class="sb2">${esc(t.sub)}</text>` : ''}
       </g>`;
     })
     .join('');
   const hov = w.hover >= 0 ? w.targets[w.hover] : null;
-  $('#wheel').innerHTML = `<svg viewBox="-180 -180 360 360" width="360" height="360" role="menu" aria-label="แปลงไฟล์เป็น">
+  $('#wheel').innerHTML = `<svg viewBox="-180 -180 360 360" role="menu" aria-label="แปลงไฟล์เป็น">
     ${slices}
     <circle r="${R_IN - 6}" class="hub"></circle>
     <text y="2" class="c1">${w.count} ${esc(w.source)}</text>
@@ -244,7 +419,7 @@ function renderWheel() {
 async function openWheel(paths, x, y, dragging = false) {
   const info = await invoke('conversion_targets', { paths });
   if (!info.count) {
-    toast('ไฟล์ชนิดนี้ยังแปลงไม่ได้', 'รองรับรูปภาพ วิดีโอ และไฟล์เสียง');
+    toast('ไฟล์ชนิดนี้ยังแปลงไม่ได้', 'รองรับรูป วิดีโอ เสียง และ PDF');
     return false;
   }
   const m = R_OUT + 8;
@@ -258,6 +433,7 @@ async function openWheel(paths, x, y, dragging = false) {
     hover: -1,
     dragging,
   };
+  if (info.count < paths.length) toast(`แปลงได้ ${info.count} จาก ${paths.length} ไฟล์`, `วงล้อนี้ใช้กับไฟล์ ${info.source} ที่เลือก ไฟล์ชนิดอื่นให้แปลงแยก`);
   $('#wheel').hidden = false;
   $('#wheelScrim').hidden = false;
   renderWheel();
@@ -270,7 +446,6 @@ function closeWheel() {
   $('#wheelScrim').hidden = true;
 }
 
-/** Which slice is under the pointer (-1 for none). */
 function pick(x, y) {
   if (!wheel) return -1;
   const dx = x - wheel.cx;
@@ -312,7 +487,7 @@ $('#wheel').addEventListener('contextmenu', (e) => e.preventDefault());
 $('#wheelScrim').addEventListener('pointerdown', closeWheel);
 $('#wheelScrim').addEventListener('contextmenu', (e) => e.preventDefault());
 
-// Drag a file from Explorer: the wheel opens under the cursor, drop it on a slice.
+// Drag files from Explorer: the wheel opens under the cursor; drop on a slice.
 const dpr = () => window.devicePixelRatio || 1;
 const pos = (p) => ({ x: p.x / dpr(), y: p.y / dpr() });
 let dragPaths = null;
@@ -338,10 +513,9 @@ listen('tauri://drag-drop', async (e) => {
   wheel.dragging = false;
   const i = pick(x, y);
   if (i >= 0) startConvert(i);
-  else renderWheel(); // dropped elsewhere: keep the wheel open to click a format
+  else renderWheel();
 });
 
-// Progress and results
 listen('convert', (e) => {
   const j = e.payload;
   jobs.set(j.job, j);
@@ -351,7 +525,8 @@ listen('convert', (e) => {
       toast(`แปลง ${j.name} ไม่สำเร็จ`, j.error);
     } else {
       doneList.unshift(j);
-      const t = toast('แปลงเสร็จแล้ว', `${j.output_name} · คลิกเพื่อดูไฟล์`);
+      const many = j.outputs.length > 1;
+      const t = toast(many ? `แปลงเสร็จ ${j.outputs.length} ไฟล์` : 'แปลงเสร็จแล้ว', `${many ? j.name + ' → ' + extOf(j.output_name) + ' ทีละหน้า' : j.output_name} · คลิกเพื่อดูไฟล์`);
       t.onclick = () => { t.remove(); invoke('reveal', { path: j.output }); };
       if (j.in_library) invoke('list_photos').then((p) => { photos = p; render(); });
     }
@@ -371,26 +546,29 @@ function renderProgress() {
 
 function renderConvert() {
   $('#title').textContent = 'แปลงไฟล์';
-  $('#sub').textContent = 'รูปภาพ วิดีโอ และเสียง · ไฟล์ใหม่จะอยู่โฟลเดอร์เดียวกับไฟล์ต้นฉบับ';
+  $('#sub').textContent = 'ไฟล์ใหม่จะอยู่ในโฟลเดอร์เดียวกับไฟล์ต้นฉบับ และไม่เขียนทับของเดิม';
   $('#openFolder').hidden = true;
-  $('#grid').innerHTML = `<div class="stage">
+  $('#selectMode').hidden = true;
+  $('.search').hidden = true;
+  $('#selbar').hidden = true;
+  $('#content').innerHTML = `<div class="stage">
       <div class="stage-ring"></div>
       <h2>ลากไฟล์มาวางตรงนี้</h2>
-      <p>วงล้อจะเปิดขึ้นใต้เมาส์ ปล่อยไฟล์บนรูปแบบที่ต้องการ แล้วระบบจะแปลงให้ทันที<br>หรือคลิกขวาที่รูปใดก็ได้ในคลัง</p>
+      <p>วงล้อจะเปิดใต้เมาส์ ปล่อยไฟล์บนรูปแบบที่ต้องการ ระบบจะแปลงให้ทันที ลากหลายไฟล์พร้อมกันได้<br>หรือคลิกขวาที่ไฟล์ใดก็ได้ในคลัง</p>
+      <div class="formats">
+        <div><b>${icon('image')}รูปภาพ</b>JPG · PNG · HEIC · WEBP → PNG · JPG · WEBP · PDF · TIFF · BMP · ICO</div>
+        <div><b>${icon('pdf')}PDF</b>→ JPG · PNG · WEBP · TIFF · BMP (หน้าละ 1 รูป)</div>
+        <div><b>${icon('video')}วิดีโอ</b>MP4 · MOV · MKV · AVI … → MP4 · 720p · WEBM · MOV · GIF · MP3</div>
+        <div><b>${icon('audio')}เสียง</b>MP3 · M4A · WAV · FLAC … → MP3 · M4A · WAV · OGG · FLAC · OPUS</div>
+      </div>
     </div>
     <div class="done">
-      <div class="grp">ไฟล์ที่แปลงแล้ว</div>
+      <h3>ไฟล์ที่แปลงแล้ว</h3>
       ${doneList.length
-        ? `<div class="chips">${doneList.map((j, i) => `<button class="chip" data-d="${i}" title="แสดงใน Explorer">${badge(j.output_name)}<span>${esc(j.output_name)}</span></button>`).join('')}</div>`
+        ? `<div class="chips">${doneList.map((j, i) => `<button class="chip" data-d="${i}" title="แสดงใน Explorer">${badge(j.output_name)}<span>${esc(j.outputs.length > 1 ? `${j.name} (${j.outputs.length} หน้า)` : j.output_name)}</span></button>`).join('')}</div>`
         : '<p class="muted">ไฟล์ที่แปลงเสร็จจะแสดงตรงนี้</p>'}
     </div>`;
 }
-
-$('#grid').addEventListener('click', (e) => {
-  const d = e.target.closest('[data-d]');
-  if (d) invoke('reveal', { path: doneList[+d.dataset.d].output });
-});
-
 
 // ---------- in-app updates ----------
 
@@ -448,5 +626,14 @@ listen('update-progress', (e) => {
   else renderUpdate('downloading', { got, total });
 });
 
-setTimeout(checkUpdate, 4000);
-setInterval(checkUpdate, 6 * 60 * 60 * 1000);
+// ---------- start ----------
+
+(async () => {
+  cats = await invoke('categories');
+  photos = await invoke('list_photos');
+  render();
+  refreshStatus();
+  if (!photos.length) showPairing();
+  setTimeout(checkUpdate, 4000);
+  setInterval(checkUpdate, 6 * 60 * 60 * 1000);
+})();

@@ -1,5 +1,10 @@
 {
   "bundle": {
-    "externalBin": ["binaries/ffmpeg"]
+    "externalBin": [
+      "binaries/ffmpeg"
+    ],
+    "resources": {
+      "binaries/pdfium.dll": "pdfium.dll"
+    }
   }
 }
