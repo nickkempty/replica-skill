@@ -10,7 +10,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,27 +28,35 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -55,10 +64,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -66,7 +80,10 @@ import androidx.compose.ui.unit.sp
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import coil.Coil
+import coil.ImageLoader
 import coil.compose.AsyncImage
+import coil.decode.VideoFrameDecoder
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.Dispatchers
@@ -81,8 +98,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Notifier.ensureChannel(this)
+        Coil.setImageLoader(ImageLoader.Builder(this).components { add(VideoFrameDecoder.Factory()) }.crossfade(true).build())
         val prefs = Prefs(this)
         if (prefs.autoScreenshots) ScreenshotWorker.arm(this, ExistingWorkPolicy.KEEP)
+        ShareShortcut.sync(this, prefs)
         setContent { RelayTheme { RelayApp(prefs) } }
     }
 }
@@ -90,44 +109,73 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun RelayApp(prefs: Prefs) {
     var paired by remember { mutableStateOf(prefs.isPaired) }
+    var adding by remember { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        if (paired) HomeScreen(prefs, onUnpair = { paired = false })
-        else PairScreen(prefs, onPaired = { paired = true })
+        when {
+            !paired -> PairScreen(prefs, onPaired = { paired = true }, onCancel = null)
+            adding -> PairScreen(prefs, onPaired = { adding = false }, onCancel = { adding = false })
+            else -> HomeScreen(prefs, onAddPc = { adding = true }, onUnpairedAll = { paired = false })
+        }
     }
 }
 
+// ---------- pairing ----------
+
 @Composable
-fun PairScreen(prefs: Prefs, onPaired: () -> Unit) {
+fun PairScreen(prefs: Prefs, onPaired: () -> Unit, onCancel: (() -> Unit)?) {
     val ctx = LocalContext.current
     var manual by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
 
     fun pair(link: String) {
-        if (prefs.applyPairing(link)) {
-            ShareShortcut.publish(ctx, prefs)
-            Toast.makeText(ctx, "จับคู่กับ ${prefs.pcName} แล้ว", Toast.LENGTH_SHORT).show()
+        val pc = prefs.applyPairing(link)
+        if (pc != null) {
+            ShareShortcut.sync(ctx, prefs)
+            Toast.makeText(ctx, "จับคู่กับ ${pc.name} แล้ว", Toast.LENGTH_SHORT).show()
             onPaired()
         } else {
             error = "รหัสนี้ไม่ใช่รหัสจับคู่ของ Relay ลองสแกน QR บนหน้าจอ PC อีกครั้ง"
         }
     }
-
     val scanner = rememberLauncherForActivityResult(ScanContract()) { r -> r.contents?.let { pair(it) } }
 
     Column(
-        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp),
-        verticalArrangement = Arrangement.Center,
+        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
     ) {
-        Text("Relay", fontSize = 48.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
-        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onCancel != null) TextButton(onClick = onCancel) { Text("ยกเลิก") }
+        }
+        Spacer(Modifier.height(40.dp))
+        Box(Modifier.size(84.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+            PcGlyph(Color.White, Modifier.size(44.dp))
+        }
+        Spacer(Modifier.height(24.dp))
+        Text(if (onCancel == null) "ยินดีต้อนรับสู่ Relay" else "เพิ่ม PC", style = MaterialTheme.typography.displaySmall)
+        Spacer(Modifier.height(10.dp))
         Text(
-            "ถ่ายแล้วส่ง แตะครั้งเดียว รูปไปถึง PC ที่ทำงานทันที",
-            style = MaterialTheme.typography.titleMedium,
+            "ส่งรูป วิดีโอ เสียง และ PDF ไป PC ได้ในแตะเดียว และแปลงไฟล์ได้ทั้งบนโทรศัพท์และ PC",
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Normal),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(40.dp))
-        Text("เปิด Relay บน PC แล้วสแกน QR ที่หน้า “จับคู่โทรศัพท์”", style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(32.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                listOf(
+                    "ติดตั้ง Relay และ Tailscale บน PC",
+                    "ล็อกอิน Tailscale บัญชีเดียวกันทั้ง PC และโทรศัพท์",
+                    "บน PC กดการ์ดอุปกรณ์มุมล่างซ้าย แล้วสแกน QR",
+                ).forEachIndexed { i, s ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+                            Text("${i + 1}", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        }
+                        Spacer(Modifier.size(14.dp))
+                        Text(s, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(24.dp))
         Button(
             onClick = {
                 scanner.launch(ScanOptions().apply {
@@ -138,262 +186,400 @@ fun PairScreen(prefs: Prefs, onPaired: () -> Unit) {
                 })
             },
             modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(18.dp),
         ) { Text("สแกน QR จาก PC", fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(20.dp))
         OutlinedTextField(
             value = manual,
             onValueChange = { manual = it; error = null },
             label = { Text("หรือวางลิงก์จับคู่ (relay://pair…)") },
             singleLine = true,
+            shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth(),
         )
         TextButton(onClick = { pair(manual) }, enabled = manual.isNotBlank()) { Text("จับคู่ด้วยลิงก์") }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+        Spacer(Modifier.height(24.dp))
     }
+}
+
+// ---------- home ----------
+
+private fun duration(ms: Long): String {
+    val s = ms / 1000
+    return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
+}
+
+private fun kindLabel(k: Kind) = when (k) {
+    Kind.IMAGE -> "รูป"; Kind.VIDEO -> "วิดีโอ"; Kind.AUDIO -> "เสียง"; Kind.PDF -> "PDF"; Kind.OTHER -> "ไฟล์"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(prefs: Prefs, onUnpair: () -> Unit) {
+fun HomeScreen(
+    prefs: Prefs,
+    onAddPc: () -> Unit,
+    onUnpairedAll: () -> Unit,
+    demo: List<Media.Entry>? = null, // screenshot tests only
+    demoSelected: Int = 0,
+) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val wm = remember { WorkManager.getInstance(ctx) }
+    val density = LocalDensity.current.density
 
-    var hasMedia by remember { mutableStateOf(Perms.anyMedia(ctx)) }
+    var pcs by remember { mutableStateOf(prefs.pcs) }
+    var selectedPc by remember { mutableStateOf(prefs.selectedPc?.id) }
+    val online = remember { mutableStateMapOf<String, Boolean?>() }
+    LaunchedEffect(Unit) {
+        if (demo != null) { prefs.pcs.forEachIndexed { i, pc -> online[pc.id] = i == 0 }; return@LaunchedEffect }
+        while (true) {
+            for (pc in prefs.pcs) {
+                online[pc.id] = withContext(Dispatchers.IO) { PcClient(prefs, pc).ping() != null }
+            }
+            pcs = prefs.pcs
+            delay(15_000)
+        }
+    }
+    val target = pcs.firstOrNull { it.id == selectedPc } ?: pcs.firstOrNull()
+
+    var hasMedia by remember { mutableStateOf(demo != null || Perms.anyMedia(ctx)) }
     var fullMedia by remember { mutableStateOf(Perms.fullMedia(ctx)) }
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         hasMedia = Perms.anyMedia(ctx)
         fullMedia = Perms.fullMedia(ctx)
     }
-    LaunchedEffect(Unit) { permLauncher.launch(Perms.request()) }
+    LaunchedEffect(Unit) { if (demo == null) permLauncher.launch(Perms.request()) }
 
-    var photos by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var entries by remember { mutableStateOf(demo ?: emptyList()) }
     var reload by remember { mutableStateOf(0) }
-    LaunchedEffect(hasMedia, reload) {
-        if (hasMedia) photos = withContext(Dispatchers.IO) { Media.recent(ctx) }
+    LaunchedEffect(hasMedia, reload) { if (hasMedia && demo == null) entries = withContext(Dispatchers.IO) { Media.recent(ctx) } }
+    var filter by remember { mutableStateOf(0) }
+    val shown = when (filter) {
+        1 -> entries.filter { it.kind == Kind.IMAGE }
+        2 -> entries.filter { it.kind == Kind.VIDEO }
+        else -> entries
     }
+    val kinds = remember(entries) { entries.associate { it.uri to it.kind } }
 
-    val selected = remember { mutableStateListOf<Uri>() }
+    val selected = remember { mutableStateListOf<Uri>().apply { demo?.take(demoSelected)?.forEach { add(it.uri) } } }
     var category by remember { mutableStateOf(prefs.lastCategory) }
-    var online by remember { mutableStateOf<Boolean?>(null) }
-    var pcName by remember { mutableStateOf(prefs.pcName) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            online = withContext(Dispatchers.IO) { PcClient(prefs).ping() != null }
-            pcName = prefs.pcName
-            delay(15_000)
-        }
-    }
-
-    var auto by remember { mutableStateOf(prefs.autoScreenshots) }
     var showSettings by remember { mutableStateOf(false) }
-    var workId by remember { mutableStateOf<UUID?>(null) }
-    val workFlow = remember(workId) { workId?.let { wm.getWorkInfoByIdFlow(it) } ?: flowOf(null) }
-    val work by workFlow.collectAsState(initial = null)
-    val sending = work?.state == WorkInfo.State.RUNNING || work?.state == WorkInfo.State.ENQUEUED
+    var picked by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { picked = it }
 
-    LaunchedEffect(work?.state) {
-        when (work?.state) {
-            WorkInfo.State.SUCCEEDED -> {
-                Toast.makeText(ctx, "ส่งแล้ว ✓", Toast.LENGTH_SHORT).show(); workId = null
-            }
-            WorkInfo.State.CANCELLED -> {
-                Toast.makeText(ctx, "ยกเลิกการส่งแล้ว", Toast.LENGTH_SHORT).show(); workId = null
-            }
-            WorkInfo.State.FAILED -> {
-                Toast.makeText(ctx, "ส่งไม่สำเร็จ", Toast.LENGTH_LONG).show(); workId = null
-            }
-            else -> {}
+    // the job the bar follows (send or convert)
+    var job by remember { mutableStateOf<UUID?>(null) }
+    var jobLabel by remember { mutableStateOf("") }
+    val flow = remember(job) { job?.let { wm.getWorkInfoByIdFlow(it) } ?: flowOf(null) }
+    val info by flow.collectAsState(initial = null)
+    val running = info?.state == WorkInfo.State.RUNNING || info?.state == WorkInfo.State.ENQUEUED
+    LaunchedEffect(info?.state) {
+        val msg = when (info?.state) {
+            WorkInfo.State.SUCCEEDED -> "เสร็จแล้ว ✓"
+            WorkInfo.State.CANCELLED -> "ยกเลิกแล้ว"
+            WorkInfo.State.FAILED -> "ไม่สำเร็จ ดูรายละเอียดในการแจ้งเตือน"
+            else -> null
+        }
+        if (msg != null) {
+            Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+            if (info?.state == WorkInfo.State.SUCCEEDED) reload++
+            job = null
         }
     }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        // Header
-        Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("รูปล่าสุด", fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.size(8.dp).clip(CircleShape).background(
-                            when (online) {
-                                true -> Color(0xFF1F9D55); false -> Color(0xFFB45309); null -> Color.Gray
-                            }
+    // wheel
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    var screen by remember { mutableStateOf(Offset.Zero) } // width, height in px
+    var wheel by remember { mutableStateOf<WheelState?>(null) }
+    fun openWheel(uris: List<Uri>, kind: Kind, at: Offset, dragging: Boolean) {
+        val same = uris.filter { (kinds[it] ?: kind) == kind }
+        val targets = Targets.forItem(kind, "")
+        if (same.isEmpty() || targets.isEmpty()) return
+        wheel = WheelState(same, same.size, kindLabel(kind), targets, at).also { it.dragging = dragging }
+    }
+    fun convert(t: Target) {
+        val w = wheel ?: return
+        wheel = null
+        val needsPc = !Targets.isLocal(kinds[w.uris.first()] ?: Kind.IMAGE, t.id)
+        if (needsPc && target == null) {
+            Toast.makeText(ctx, "วิดีโอแปลงผ่าน PC จับคู่ PC ก่อน", Toast.LENGTH_LONG).show(); return
+        }
+        job = Jobs.convert(ctx, w.uris, t.id, target?.id.orEmpty())
+        jobLabel = "แปลง ${w.count} ${w.source} → ${t.label}${if (t.sub.isNotEmpty()) " " + t.sub else ""}" + if (needsPc) " ผ่าน ${target?.name}" else ""
+        selected.clear()
+    }
+
+    val barState = rememberTopAppBarState()
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(barState)
+
+    Box(Modifier.fillMaxSize().onGloballyPositioned {
+        origin = it.positionInRoot()
+        screen = Offset(it.size.width.toFloat(), it.size.height.toFloat())
+    }) {
+        Scaffold(
+            modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                LargeTopAppBar(
+                    title = { Text("Relay", fontWeight = FontWeight.Bold) },
+                    actions = { TextButton(onClick = { showSettings = true }) { Text("ตั้งค่า", fontSize = 16.sp) } },
+                    scrollBehavior = scroll,
+                    colors = TopAppBarDefaults.largeTopAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.background,
+                    ),
+                )
+            },
+        ) { pad ->
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(112.dp),
+                contentPadding = PaddingValues(top = pad.calculateTopPadding(), bottom = 210.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Column(Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Text(
+                            "ส่งไปที่", style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 24.dp),
                         )
-                    )
-                    Spacer(Modifier.size(6.dp))
-                    Text(
-                        when (online) {
-                            true -> "เชื่อมต่อ $pcName"; false -> "$pcName ออฟไลน์ · รูปจะรอส่ง"; null -> "กำลังหา $pcName…"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                        DeviceStrip(pcs, target?.id, online, onSelect = { selectedPc = it.id; prefs.selectedPcId = it.id }, onAdd = onAddPc)
+                        Segmented(listOf("ทั้งหมด", "รูปภาพ", "วิดีโอ"), filter, { filter = it }, Modifier.padding(horizontal = 16.dp).fillMaxWidth())
+                    }
                 }
-            }
-            TextButton(onClick = { showSettings = true }, modifier = Modifier.heightIn(min = 44.dp)) { Text("ตั้งค่า") }
-        }
-
-        // Auto screenshot switch
-        Row(
-            Modifier.padding(horizontal = 16.dp).fillMaxWidth().heightIn(min = 52.dp)
-                .clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
-                .clickable(role = Role.Switch) {
-                    auto = !auto
-                    if (auto) ScreenshotWorker.enable(ctx) else ScreenshotWorker.disable(ctx)
-                }
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("ส่งภาพหน้าจออัตโนมัติ", style = MaterialTheme.typography.bodyLarge)
-                if (auto && !fullMedia) {
-                    Text(
-                        "ต้องอนุญาตให้เข้าถึงรูปทั้งหมด",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-            Switch(checked = auto, onCheckedChange = null)
-        }
-        Spacer(Modifier.height(10.dp))
-
-        // Grid
-        Box(Modifier.weight(1f)) {
-            if (!hasMedia) {
-                Column(
-                    Modifier.fillMaxSize().padding(32.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text("Relay ต้องเข้าถึงรูปเพื่อแสดงและส่งรูป", textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(12.dp))
-                    Button(onClick = { permLauncher.launch(Perms.request()) }) { Text("อนุญาตการเข้าถึงรูป") }
-                }
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
-                    contentPadding = PaddingValues(3.dp),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    items(photos, key = { it.toString() }) { uri ->
-                        val isSel = uri in selected
-                        Box(
-                            Modifier.aspectRatio(1f)
-                                .clickable(role = Role.Checkbox) { if (isSel) selected.remove(uri) else selected.add(uri) }
-                        ) {
-                            AsyncImage(
-                                model = uri,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                                    .then(if (isSel) Modifier.padding(8.dp) else Modifier)
-                                    .clip(RoundedCornerShape(if (isSel) 10.dp else 3.dp)),
-                            )
-                            Box(
-                                Modifier.align(Alignment.BottomEnd).padding(8.dp).size(24.dp).clip(CircleShape)
-                                    .background(if (isSel) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.18f))
-                                    .border(2.dp, Color.White, CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                if (isSel) Text("✓", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                            }
+                if (!hasMedia) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Column(Modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("Relay ต้องเข้าถึงรูปและวิดีโอเพื่อแสดงและส่ง", textAlign = TextAlign.Center)
+                            Spacer(Modifier.height(12.dp))
+                            Button(onClick = { permLauncher.launch(Perms.request()) }) { Text("อนุญาตการเข้าถึง") }
                         }
                     }
                 }
+                items(shown, key = { it.uri.toString() }) { e ->
+                    Tile(
+                        e, e.uri in selected, origin,
+                        onTap = { if (e.uri in selected) selected.remove(e.uri) else selected.add(e.uri) },
+                        onLongPress = { at ->
+                            val set = if (e.uri in selected) selected.toList() else listOf(e.uri)
+                            openWheel(set, e.kind, at, dragging = true)
+                        },
+                        onDrag = { at -> wheel?.let { it.hover = it.pick(at, density) } },
+                        onRelease = {
+                            wheel?.let { w ->
+                                w.dragging = false
+                                w.targets.getOrNull(w.hover)?.let { convert(it) }
+                            }
+                        },
+                    )
+                }
             }
         }
 
-        // Send bar
-        Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
-            Column(Modifier.navigationBarsPadding()) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                Column(
-                    Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    if (sending) {
-                        val done = work?.progress?.getInt(Uploads.P_DONE, 0) ?: 0
-                        val total = work?.progress?.getInt(Uploads.P_TOTAL, 0) ?: 0
-                        Text(
-                            if (total > 0) "กำลังส่ง ${minOf(done + 1, total)}/$total รูปไป $pcName" else "รอส่งไป $pcName…",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+        // floating action bar
+        Surface(
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp).fillMaxWidth(),
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 12.dp,
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                when {
+                    running -> {
+                        val done = info?.progress?.getInt(Jobs.P_DONE, 0) ?: 0
+                        val total = info?.progress?.getInt(Jobs.P_TOTAL, 0) ?: 0
+                        Text(jobLabel, style = MaterialTheme.typography.titleSmall)
                         LinearProgressIndicator(
                             progress = { if (total > 0) done / total.toFloat() else 0f },
                             modifier = Modifier.fillMaxWidth().clip(CircleShape),
                         )
-                        OutlinedButton(
-                            onClick = { workId?.let { wm.cancelWorkById(it) } },
-                            modifier = Modifier.fillMaxWidth().height(52.dp),
-                            shape = RoundedCornerShape(14.dp),
-                        ) { Text("ยกเลิกการส่ง") }
-                    } else {
+                        TextButton(onClick = { job?.let { wm.cancelWorkById(it) } }, modifier = Modifier.align(Alignment.End)) { Text("ยกเลิก") }
+                    }
+                    selected.isEmpty() -> {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("แตะเพื่อเลือก", style = MaterialTheme.typography.titleSmall)
+                                Text("กดค้างที่ไฟล์เพื่อแปลง", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Button(
+                                onClick = { picker.launch(arrayOf("image/*", "video/*", "audio/*", "application/pdf")) },
+                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.primary),
+                            ) { Text("ไฟล์ · เสียง · PDF") }
+                        }
+                    }
+                    else -> {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("เลือก ${selected.size} รายการ", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { selected.clear() }) { Text("ล้าง") }
+                        }
                         CategoryChips(category, { category = it; prefs.lastCategory = it })
-                        Button(
-                            onClick = {
-                                val batch = selected.toList()
-                                selected.clear()
-                                workId = Uploads.enqueue(ctx, batch, category)
-                            },
-                            enabled = selected.isNotEmpty(),
-                            modifier = Modifier.fillMaxWidth().height(52.dp),
-                            shape = RoundedCornerShape(14.dp),
-                        ) {
-                            Text(
-                                if (selected.isEmpty()) "เลือกรูปที่จะส่ง" else "ส่ง ${selected.size} รูปไป PC",
-                                fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-                            )
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(
+                                onClick = {
+                                    val first = selected.first()
+                                    openWheel(selected.toList(), kinds[first] ?: Kind.IMAGE, Offset(screen.x / 2, screen.y * 0.42f), dragging = false)
+                                },
+                                modifier = Modifier.weight(1f).height(52.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
+                            ) { Text("แปลง", fontWeight = FontWeight.SemiBold) }
+                            Button(
+                                onClick = {
+                                    val pc = target ?: return@Button
+                                    job = Jobs.send(ctx, selected.toList(), category, pc.id)
+                                    jobLabel = "ส่ง ${selected.size} รายการไป ${pc.name}"
+                                    selected.clear()
+                                },
+                                enabled = target != null,
+                                modifier = Modifier.weight(2f).height(52.dp),
+                                shape = RoundedCornerShape(16.dp),
+                            ) { Text("ส่งไป ${target?.name ?: "PC"}", fontWeight = FontWeight.SemiBold, maxLines = 1) }
                         }
                     }
                 }
             }
         }
+
+        wheel?.let { w -> ConvertWheel(w, onPick = { convert(it) }, onDismiss = { wheel = null }) }
+    }
+
+    if (picked.isNotEmpty()) {
+        ShareSheet(picked, prefs, onDone = { picked = emptyList(); reload++ })
     }
 
     if (showSettings) {
-        ModalBottomSheet(onDismissRequest = { showSettings = false }) {
-            Column(
-                Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text("ตั้งค่า", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                Text("จับคู่กับ: $pcName", style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    "ที่อยู่: ${prefs.hosts.joinToString(", ")} · พอร์ต ${prefs.port}",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        SettingsSheet(
+            prefs, pcs, online, fullMedia,
+            onChanged = { pcs = prefs.pcs; selectedPc = prefs.selectedPc?.id; if (pcs.isEmpty()) onUnpairedAll() },
+            onAdd = { showSettings = false; onAddPc() },
+            onDismiss = { showSettings = false },
+        )
+    }
+}
+
+@Composable
+private fun Tile(
+    e: Media.Entry,
+    isSel: Boolean,
+    origin: Offset,
+    onTap: () -> Unit,
+    onLongPress: (Offset) -> Unit,
+    onDrag: (Offset) -> Unit,
+    onRelease: () -> Unit,
+) {
+    var pos by remember { mutableStateOf(Offset.Zero) }
+    var suppressTap by remember { mutableStateOf(false) }
+    Box(
+        Modifier.aspectRatio(1f)
+            .onGloballyPositioned { pos = it.positionInRoot() - origin }
+            .pointerInput(e.uri) {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { off -> suppressTap = true; onLongPress(pos + off) },
+                    onDrag = { change, _ -> change.consume(); onDrag(pos + change.position) },
+                    onDragEnd = onRelease,
+                    onDragCancel = onRelease,
                 )
-                if (prefs.hosts.none { isTailscale(it) }) {
-                    Text(
-                        "ยังไม่มีที่อยู่ Tailscale ของ PC จึงส่งได้เฉพาะ Wi‑Fi เดียวกัน " +
-                            "เปิด Tailscale บน PC แล้วต่อ Wi‑Fi เดียวกันครั้งหนึ่ง แอปจะอัปเดตที่อยู่ให้เอง",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
-                    )
-                }
-                OutlinedButton(onClick = {
-                    scope.launch {
-                        val ok = withContext(Dispatchers.IO) { PcClient(prefs).ping() != null }
-                        online = ok
-                        Toast.makeText(ctx, if (ok) "เชื่อมต่อ ${prefs.pcName} ได้" else "ติดต่อ PC ไม่ได้", Toast.LENGTH_SHORT).show()
+            }
+            .pointerInput(e.uri) {
+                detectTapGestures(onTap = { if (suppressTap) suppressTap = false else onTap() })
+            }
+    ) {
+        AsyncImage(
+            model = e.uri,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().then(if (isSel) Modifier.padding(6.dp).clip(RoundedCornerShape(12.dp)) else Modifier)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        )
+        if (e.kind == Kind.VIDEO) {
+            Text(
+                "▶ " + duration(e.durationMs), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = 7.dp, vertical = 2.dp),
+            )
+        }
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(7.dp).size(24.dp).clip(CircleShape)
+                .background(if (isSel) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.16f))
+                .border(1.5.dp, Color.White, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { if (isSel) Text("✓", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsSheet(
+    prefs: Prefs,
+    pcs: List<Pc>,
+    online: Map<String, Boolean?>,
+    fullMedia: Boolean,
+    onChanged: () -> Unit,
+    onAdd: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val ctx = LocalContext.current
+    var auto by remember { mutableStateOf(prefs.autoScreenshots) }
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.background) {
+        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 32.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("ตั้งค่า", style = MaterialTheme.typography.headlineMedium)
+            Text("PC ที่จับคู่", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Card(Modifier.fillMaxWidth()) {
+                Column {
+                    pcs.forEachIndexed { i, pc ->
+                        if (i > 0) HorizontalDivider(Modifier.padding(start = 64.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+                                PcGlyph(MaterialTheme.colorScheme.onSurface, Modifier.size(20.dp))
+                            }
+                            Spacer(Modifier.size(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(pc.name, style = MaterialTheme.typography.titleMedium)
+                                val st = when (online[pc.id]) { true -> "ออนไลน์"; false -> "ออฟไลน์"; null -> "กำลังตรวจ…" }
+                                val ts = if (pc.hosts.any { isTailscale(it) }) "Tailscale" else "Wi‑Fi เท่านั้น"
+                                Text("$st · $ts", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            TextButton(onClick = {
+                                prefs.remove(pc.id)
+                                ShareShortcut.sync(ctx, prefs)
+                                onChanged()
+                            }) { Text("ลบ", color = MaterialTheme.colorScheme.error) }
+                        }
                     }
-                }, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("ทดสอบการเชื่อมต่อ") }
-                OutlinedButton(onClick = { reload++; showSettings = false }, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                    Text("โหลดรูปใหม่")
-                }
-                TextButton(onClick = {
-                    ScreenshotWorker.disable(ctx)
-                    ShareShortcut.remove(ctx)
-                    prefs.clearPairing()
-                    showSettings = false
-                    onUnpair()
-                }, modifier = Modifier.fillMaxWidth()) {
-                    Text("ยกเลิกการจับคู่", color = MaterialTheme.colorScheme.error)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    TextButton(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("+ เพิ่ม PC", fontSize = 16.sp) }
                 }
             }
+            if (pcs.any { pc -> pc.hosts.none { isTailscale(it) } }) {
+                Text(
+                    "PC ที่ขึ้นว่า “Wi‑Fi เท่านั้น” ยังไม่มีที่อยู่ Tailscale เปิด Tailscale บน PC แล้วต่อ Wi‑Fi เดียวกันครั้งหนึ่ง แอปจะอัปเดตให้เอง",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text("อัตโนมัติ", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Card(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("ส่งภาพหน้าจออัตโนมัติ", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            if (auto && !fullMedia) "ต้องอนุญาตให้เข้าถึงรูปทั้งหมด" else "ไปที่ ${prefs.selectedPc?.name ?: "PC ที่เลือก"} · หมวดภาพหน้าจอ",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (auto && !fullMedia) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(checked = auto, onCheckedChange = {
+                        auto = it
+                        if (it) ScreenshotWorker.enable(ctx) else ScreenshotWorker.disable(ctx)
+                    })
+                }
+            }
+            Text(
+                "ไฟล์ที่แปลงบนโทรศัพท์อยู่ในโฟลเดอร์ Relay ของรูปภาพ วิดีโอ เพลง หรือดาวน์โหลด",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

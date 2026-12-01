@@ -3,63 +3,326 @@ package app.relay.photodrop
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.hypot
+import kotlin.math.sin
+
+// ---------- theme: iOS system palette, One UI shapes ----------
+
+val Indigo = Color(0xFF5E5CE6)
+val Green = Color(0xFF34C759)
+val Orange = Color(0xFFFF9500)
 
 private val Light = lightColorScheme(
-    primary = Color(0xFF0A6CFF), onPrimary = Color.White,
-    background = Color(0xFFF5F5F7), onBackground = Color(0xFF1D1D1F),
-    surface = Color.White, onSurface = Color(0xFF1D1D1F),
-    surfaceVariant = Color(0xFFEEEEF1), onSurfaceVariant = Color(0xFF5F5F67),
-    surfaceContainerLow = Color.White, surfaceContainer = Color.White,
-    secondaryContainer = Color(0xFF1D1D1F), onSecondaryContainer = Color.White,
-    outline = Color(0xFFDCDCE2), outlineVariant = Color(0xFFDCDCE2),
+    primary = Color(0xFF007AFF), onPrimary = Color.White,
+    background = Color(0xFFF2F2F7), onBackground = Color(0xFF1C1C1E),
+    surface = Color.White, onSurface = Color(0xFF1C1C1E),
+    surfaceVariant = Color(0xFFE9E9EE), onSurfaceVariant = Color(0xFF6C6C72),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White, surfaceContainer = Color.White,
+    surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFE9E9EE),
+    secondaryContainer = Color(0xFF1C1C1E), onSecondaryContainer = Color.White,
+    outline = Color(0xFFD1D1D6), outlineVariant = Color(0xFFE5E5EA),
+    error = Color(0xFFFF3B30),
 )
 
 private val Dark = darkColorScheme(
-    primary = Color(0xFF4C93FF), onPrimary = Color.White,
-    background = Color(0xFF0B0B0D), onBackground = Color(0xFFF2F2F4),
-    surface = Color(0xFF17171A), onSurface = Color(0xFFF2F2F4),
-    surfaceVariant = Color(0xFF222226), onSurfaceVariant = Color(0xFFB4B4BD),
-    surfaceContainerLow = Color(0xFF17171A), surfaceContainer = Color(0xFF17171A),
-    secondaryContainer = Color(0xFFF2F2F4), onSecondaryContainer = Color(0xFF0B0B0D),
-    outline = Color(0xFF2E2E34), outlineVariant = Color(0xFF2E2E34),
+    primary = Color(0xFF0A84FF), onPrimary = Color.White,
+    background = Color.Black, onBackground = Color(0xFFF5F5F7),
+    surface = Color(0xFF1C1C1E), onSurface = Color(0xFFF5F5F7),
+    surfaceVariant = Color(0xFF2C2C2E), onSurfaceVariant = Color(0xFF98989F),
+    surfaceContainerLowest = Color.Black, surfaceContainerLow = Color(0xFF1C1C1E), surfaceContainer = Color(0xFF1C1C1E),
+    surfaceContainerHigh = Color(0xFF1C1C1E), surfaceContainerHighest = Color(0xFF2C2C2E),
+    secondaryContainer = Color(0xFFF5F5F7), onSecondaryContainer = Color.Black,
+    outline = Color(0xFF3A3A3C), outlineVariant = Color(0xFF2C2C2E),
+    error = Color(0xFFFF453A),
 )
 
 @Composable
 fun RelayTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, content = content)
+    val base = Typography()
+    val type = base.copy(
+        displaySmall = base.displaySmall.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
+        headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
+        titleLarge = base.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+        titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+    )
+    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, typography = type, content = content)
 }
 
-/** Category picker: 44dp tall chips that sit under the thumb. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** A grouped, rounded container (One UI card / iOS inset group). */
+@Composable
+fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Surface(modifier = modifier, shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surface, content = content)
+}
+
+// ---------- pickers ----------
+
+/** Category picker: 44dp chips that sit under the thumb. */
 @Composable
 fun CategoryChips(selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
-    LazyRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 2.dp)) {
         items(CATEGORIES) { c ->
-            FilterChip(
-                selected = c == selected,
-                onClick = { onSelect(c) },
-                label = { Text(c, style = MaterialTheme.typography.bodyLarge) },
-                shape = CircleShape,
-                modifier = Modifier.heightIn(min = 44.dp),
-            )
+            val on = c == selected
+            Box(
+                Modifier.heightIn(min = 40.dp).clip(CircleShape)
+                    .background(if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable(role = Role.RadioButton) { onSelect(c) }
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(c, color = if (on) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+    }
+}
+
+/** iOS-style segmented control. */
+@Composable
+fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        options.forEachIndexed { i, label ->
+            val on = i == selected
+            Box(
+                Modifier.weight(1f).height(34.dp).clip(RoundedCornerShape(10.dp))
+                    .background(if (on) MaterialTheme.colorScheme.surface else Color.Transparent)
+                    .clickable(role = Role.Tab) { onSelect(i) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, fontSize = 14.sp)
+            }
+        }
+    }
+}
+
+/** A simple monitor glyph, so we don't need an icon library. */
+@Composable
+fun PcGlyph(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(26.dp)) {
+        val s = size.minDimension
+        val w = 1.8.dp.toPx()
+        drawRoundRect(color, topLeft = Offset(s * .08f, s * .14f), size = Size(s * .84f, s * .56f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(s * .08f), style = Stroke(w))
+        drawLine(color, Offset(s * .5f, s * .7f), Offset(s * .5f, s * .84f), w, StrokeCap.Round)
+        drawLine(color, Offset(s * .32f, s * .86f), Offset(s * .68f, s * .86f), w, StrokeCap.Round)
+    }
+}
+
+/** AirDrop-like row of paired PCs. `online` maps PC id to true/false/null (checking). */
+@Composable
+fun DeviceStrip(
+    pcs: List<Pc>,
+    selectedId: String?,
+    online: Map<String, Boolean?>,
+    onSelect: (Pc) -> Unit,
+    onAdd: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    LazyRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(18.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
+        items(pcs, key = { it.id }) { pc ->
+            val on = pc.id == selectedId
+            Column(
+                Modifier.width(72.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.RadioButton) { onSelect(pc) }.padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(Modifier.size(60.dp)) {
+                    Box(
+                        Modifier.fillMaxSize().clip(CircleShape)
+                            .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center,
+                    ) { PcGlyph(if (on) Color.White else MaterialTheme.colorScheme.onSurface) }
+                    val state = online[pc.id]
+                    Box(
+                        Modifier.align(Alignment.BottomEnd).size(16.dp).clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.background).padding(2.5.dp).clip(CircleShape)
+                            .background(when (state) { true -> Green; false -> Orange; null -> Color.Gray })
+                    )
+                }
+                Text(
+                    pc.name, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+        if (onAdd != null) {
+            item {
+                Column(
+                    Modifier.width(72.dp).clip(RoundedCornerShape(16.dp)).clickable { onAdd() }.padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(
+                        Modifier.size(60.dp).clip(CircleShape).border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("+", fontSize = 26.sp, color = MaterialTheme.colorScheme.primary) }
+                    Text("เพิ่ม PC", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+// ---------- conversion wheel ----------
+
+/** What the wheel converts and where it sits (root coordinates, px). */
+class WheelState(val uris: List<Uri>, val count: Int, val source: String, val targets: List<Target>, center: Offset) {
+    var center by mutableStateOf(center)
+    var hover by mutableIntStateOf(-1)
+    var dragging by mutableStateOf(true)
+}
+
+private val R_OUT = 150.dp
+private val R_IN = 56.dp
+
+/** Slice under [p], or -1. Used for both finger-drag and taps. */
+fun WheelState.pick(p: Offset, density: Float): Int {
+    val d = hypot(p.x - center.x, p.y - center.y)
+    if (d < R_IN.value * density || d > (R_OUT.value + 14) * density) return -1
+    val n = targets.size
+    var a = atan2(p.y - center.y, p.x - center.x) + Math.PI / 2 + Math.PI / n
+    a = ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)
+    return floor(a / (2 * Math.PI / n)).toInt()
+}
+
+/**
+ * Full-screen wheel overlay. Long-press opens it; slide a finger onto a slice and lift to
+ * convert, or tap a slice. Tapping outside closes it.
+ */
+@Composable
+fun ConvertWheel(state: WheelState, onPick: (Target) -> Unit, onDismiss: () -> Unit) {
+    val density = LocalDensity.current.density
+    val haptics = LocalHapticFeedback.current
+    val measurer = rememberTextMeasurer()
+    val pop = remember { Animatable(0.6f) }
+    LaunchedEffect(Unit) { pop.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow)) }
+    var lastHover by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(state.hover) {
+        if (state.hover >= 0 && state.hover != lastHover) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        lastHover = state.hover
+    }
+
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.38f)).pointerInput(state) {
+            detectTapGestures { p ->
+                val i = state.pick(p, density)
+                if (i >= 0) onPick(state.targets[i]) else if (hypot(p.x - state.center.x, p.y - state.center.y) > (R_OUT.value + 14) * density) onDismiss()
+            }
+        }
+    ) {
+        // keep the whole wheel on screen
+        val margin = (R_OUT.value + 10) * density
+        val cx = state.center.x.coerceIn(margin, constraints.maxWidth - margin)
+        val cy = state.center.y.coerceIn(margin + 40 * density, constraints.maxHeight - margin)
+        if (cx != state.center.x || cy != state.center.y) state.center = Offset(cx, cy)
+
+        Canvas(Modifier.fillMaxSize().scale(1f)) {
+            val c = state.center
+            val ro = R_OUT.toPx() * pop.value
+            val ri = R_IN.toPx() * pop.value
+            val n = state.targets.size
+            val sweep = 360f / n
+            state.targets.forEachIndexed { i, t ->
+                val start = -90f - sweep / 2 + i * sweep
+                val path = Path().apply {
+                    arcTo(Rect(c, ro), start, sweep, forceMoveTo = true)
+                    arcTo(Rect(c, ri), start + sweep, -sweep, forceMoveTo = false)
+                    close()
+                }
+                drawPath(path, if (state.hover == i) Indigo else Color(0xF51C1C1E))
+                drawPath(path, Color.White.copy(alpha = 0.08f), style = Stroke(1.5f * density))
+                val mid = Math.toRadians((start + sweep / 2).toDouble())
+                val r = (ro + ri) / 2 + 2 * density
+                val at = Offset(c.x + (r * cos(mid)).toFloat(), c.y + (r * sin(mid)).toFloat())
+                val lbl = measurer.measure(t.label, TextStyle(color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
+                val dy = if (t.sub.isNotEmpty()) -7 * density else 0f
+                drawText(lbl, topLeft = Offset(at.x - lbl.size.width / 2, at.y - lbl.size.height / 2 + dy))
+                if (t.sub.isNotEmpty()) {
+                    val sub = measurer.measure(t.sub, TextStyle(color = Color.White.copy(alpha = 0.7f), fontSize = 10.sp))
+                    drawText(sub, topLeft = Offset(at.x - sub.size.width / 2, at.y + 5 * density))
+                }
+            }
+            drawCircle(Color(0xFF2A2A2E), radius = ri - 2 * density, center = c)
+            drawCircle(Color(0xFF141416), radius = ri - 7 * density, center = c)
+            val head = measurer.measure("${state.count} ${state.source}", TextStyle(color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
+            drawText(head, topLeft = Offset(c.x - head.size.width / 2, c.y - head.size.height + 4 * density))
+            val h = state.targets.getOrNull(state.hover)
+            val hint = when {
+                h != null -> "→ " + h.label + if (h.sub.isNotEmpty()) " ${h.sub}" else ""
+                state.dragging -> "ลากไปที่รูปแบบ"
+                else -> "แตะรูปแบบ"
+            }
+            val sub = measurer.measure(hint, TextStyle(color = Color.White.copy(alpha = 0.65f), fontSize = 11.sp))
+            drawText(sub, topLeft = Offset(c.x - sub.size.width / 2, c.y + 6 * density))
         }
     }
 }
@@ -68,15 +331,16 @@ object Perms {
     fun request(): Array<String> = buildList {
         if (Build.VERSION.SDK_INT >= 33) {
             add(Manifest.permission.READ_MEDIA_IMAGES)
+            add(Manifest.permission.READ_MEDIA_VIDEO)
             add(Manifest.permission.POST_NOTIFICATIONS)
         } else {
             add(Manifest.permission.READ_EXTERNAL_STORAGE)
         }
         if (Build.VERSION.SDK_INT >= 34) add(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+        if (Build.VERSION.SDK_INT < 29) add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
     }.toTypedArray()
 
-    private fun has(ctx: Context, p: String) =
-        ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
+    private fun has(ctx: Context, p: String) = ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
 
     /** Full photo access (needed to see new screenshots). */
     fun fullMedia(ctx: Context) =

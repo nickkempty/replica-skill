@@ -35,27 +35,39 @@ import java.time.Duration
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
-object Uploads {
+object Jobs {
     const val KEY_URIS = "uris"
     const val KEY_CATEGORY = "category"
+    const val KEY_PC = "pc"
+    const val KEY_TARGET = "target"
     const val P_DONE = "done"
     const val P_TOTAL = "total"
-    const val TAG = "relay-upload"
+    const val OUT_SAVED = "saved"
 
-    /** Queues the photos for sending; returns the id of the first batch so the UI can follow it. */
-    fun enqueue(ctx: Context, uris: List<Uri>, category: String): UUID? {
+    private fun data(uris: List<Uri>, vararg extra: Pair<String, String>) =
+        workDataOf(KEY_URIS to uris.map { it.toString() }.toTypedArray(), *extra)
+
+    /** Queues files to send to [pcId]; returns the first batch's id so the UI can follow it. */
+    fun send(ctx: Context, uris: List<Uri>, category: String, pcId: String): UUID? {
         var first: UUID? = null
         uris.chunked(50).forEach { batch ->
             val req = OneTimeWorkRequestBuilder<UploadWorker>()
-                .setInputData(
-                    workDataOf(
-                        KEY_URIS to batch.map { it.toString() }.toTypedArray(),
-                        KEY_CATEGORY to category
-                    )
-                )
+                .setInputData(data(batch, KEY_CATEGORY to category, KEY_PC to pcId))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 20, TimeUnit.SECONDS)
-                .addTag(TAG)
+                .build()
+            WorkManager.getInstance(ctx).enqueue(req)
+            if (first == null) first = req.id
+        }
+        return first
+    }
+
+    /** Queues a conversion; results are saved on the phone. [pcId] is used for video and audio. */
+    fun convert(ctx: Context, uris: List<Uri>, target: String, pcId: String): UUID? {
+        var first: UUID? = null
+        uris.chunked(50).forEach { batch ->
+            val req = OneTimeWorkRequestBuilder<ConvertWorker>()
+                .setInputData(data(batch, KEY_TARGET to target, KEY_PC to pcId))
                 .build()
             WorkManager.getInstance(ctx).enqueue(req)
             if (first == null) first = req.id
@@ -64,38 +76,49 @@ object Uploads {
     }
 }
 
+private fun cleanup(uris: List<Uri>) {
+    uris.filter { it.scheme == ContentResolver.SCHEME_FILE }.forEach { u -> u.path?.let { File(it).delete() } }
+}
+
 class UploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val ctx = applicationContext
-        val uris = inputData.getStringArray(Uploads.KEY_URIS)?.map(Uri::parse).orEmpty()
+        val uris = inputData.getStringArray(Jobs.KEY_URIS)?.map(Uri::parse).orEmpty()
         if (uris.isEmpty()) return Result.success()
-        val category = inputData.getString(Uploads.KEY_CATEGORY) ?: CATEGORIES.first()
+        val category = inputData.getString(Jobs.KEY_CATEGORY) ?: CATEGORIES.first()
         val prefs = Prefs(ctx)
-        val client = PcClient(prefs)
+        val pc = prefs.pc(inputData.getString(Jobs.KEY_PC)) ?: return Result.failure()
+        val client = PcClient(prefs, pc)
         val giveUp = runAttemptCount >= 6
+        val tmp = File(ctx.cacheDir, "upload").apply { mkdirs() }
 
         try {
             val host = withContext(Dispatchers.IO) { client.ping() }
             if (host == null) {
                 return if (giveUp) {
-                    Notifier.failed(ctx, id, "ติดต่อ ${prefs.pcName} ไม่ได้ ตรวจว่า Relay และ Tailscale บน PC เปิดอยู่")
+                    Notifier.failed(ctx, id, "ติดต่อ ${client.name} ไม่ได้ ตรวจว่า Relay และ Tailscale บน PC เปิดอยู่")
                     cleanup(uris)
                     Result.failure()
                 } else {
-                    Notifier.waiting(ctx, id, uris.size, prefs.pcName)
+                    Notifier.waiting(ctx, id, uris.size, client.name)
                     Result.retry()
                 }
             }
             for ((i, uri) in uris.withIndex()) {
-                Notifier.progress(ctx, id, i, uris.size, prefs.pcName)
-                setProgress(workDataOf(Uploads.P_DONE to i, Uploads.P_TOTAL to uris.size))
+                Notifier.progress(ctx, id, "กำลังส่ง ${i + 1}/${uris.size} ไฟล์ไป ${client.name}", i, uris.size)
+                setProgress(workDataOf(Jobs.P_DONE to i, Jobs.P_TOTAL to uris.size))
                 withContext(Dispatchers.IO) {
-                    val payload = Media.read(ctx, uri)
-                    client.upload(host, payload, category)
+                    val item = Media.describe(ctx, uri)
+                    val jpeg = LocalConvert.jpegForUpload(ctx, item, tmp)
+                    try {
+                        client.upload(ctx, host, jpeg ?: item, category)
+                    } finally {
+                        jpeg?.uri?.path?.let { File(it).delete() }
+                    }
                 }
             }
-            setProgress(workDataOf(Uploads.P_DONE to uris.size, Uploads.P_TOTAL to uris.size))
-            Notifier.done(ctx, id, uris.size, category, prefs.pcName)
+            setProgress(workDataOf(Jobs.P_DONE to uris.size, Jobs.P_TOTAL to uris.size))
+            Notifier.done(ctx, id, "ส่งแล้ว ${uris.size} ไฟล์", "ถึง ${client.name} · หมวด $category")
             cleanup(uris)
             return Result.success()
         } catch (e: CancellationException) {
@@ -103,13 +126,13 @@ class UploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
             cleanup(uris)
             throw e
         } catch (e: IOException) {
-            // The PC dedupes identical files, so retrying the whole batch is safe.
+            // The PC skips files it already has, so retrying the whole batch is safe.
             return if (giveUp) {
                 Notifier.failed(ctx, id, e.message ?: "ส่งไม่สำเร็จ")
                 cleanup(uris)
                 Result.failure()
             } else {
-                Notifier.waiting(ctx, id, uris.size, prefs.pcName)
+                Notifier.waiting(ctx, id, uris.size, client.name)
                 Result.retry()
             }
         } catch (e: Exception) {
@@ -118,25 +141,82 @@ class UploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
             return Result.failure()
         }
     }
+}
 
-    private fun cleanup(uris: List<Uri>) {
-        uris.filter { it.scheme == ContentResolver.SCHEME_FILE }.forEach { u -> u.path?.let { File(it).delete() } }
+/** Converts on the phone when it can (images, PDF); otherwise asks the PC and brings the result back. */
+class ConvertWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result {
+        val ctx = applicationContext
+        val uris = inputData.getStringArray(Jobs.KEY_URIS)?.map(Uri::parse).orEmpty()
+        val targetId = inputData.getString(Jobs.KEY_TARGET) ?: return Result.failure()
+        val prefs = Prefs(ctx)
+        val pc = prefs.pc(inputData.getString(Jobs.KEY_PC))
+        val dir = File(ctx.cacheDir, "convert").apply { mkdirs() }
+        var saved = 0
+        var label = targetId.uppercase()
+        var host: String? = null
+        val client = pc?.let { PcClient(prefs, it) }
+
+        try {
+            for ((i, uri) in uris.withIndex()) {
+                val item = withContext(Dispatchers.IO) { Media.describe(ctx, uri) }
+                val target = Targets.forItem(item.kind, item.name).firstOrNull { it.id == targetId } ?: continue
+                label = target.label + if (target.sub.isNotEmpty()) " " + target.sub else ""
+                Notifier.progress(ctx, id, "กำลังแปลง ${item.name} → $label", i, uris.size)
+                setProgress(workDataOf(Jobs.P_DONE to i, Jobs.P_TOTAL to uris.size))
+                val outputs = withContext(Dispatchers.IO) {
+                    if (Targets.isLocal(item.kind, target.id)) {
+                        LocalConvert.convert(ctx, item, target, dir) {}
+                    } else {
+                        val c = client ?: throw IOException("ต้องจับคู่ PC ก่อน วิดีโอและเสียงแปลงผ่าน PC")
+                        val h = host ?: c.ping() ?: throw IOException("แปลง ${item.name} ต้องเปิด Relay บน ${c.name}")
+                        host = h
+                        val f = c.convert(ctx, h, item, target.id, dir)
+                        listOf(Output(f, f.name.substringAfter("__")))
+                    }
+                }
+                withContext(Dispatchers.IO) {
+                    for (o in outputs) {
+                        Media.saveToDevice(ctx, o.file, o.name)
+                        o.file.delete()
+                        saved++
+                    }
+                }
+            }
+            if (saved == 0) {
+                Notifier.failed(ctx, id, "ไฟล์ที่เลือกแปลงเป็น $label ไม่ได้")
+                return Result.failure()
+            }
+            Notifier.done(ctx, id, "แปลงเสร็จ $saved ไฟล์", "บันทึกในโฟลเดอร์ Relay ของรูปภาพ วิดีโอ เพลง หรือดาวน์โหลด")
+            cleanup(uris)
+            return Result.success(workDataOf(Jobs.OUT_SAVED to saved))
+        } catch (e: CancellationException) {
+            Notifier.clear(ctx, id)
+            throw e
+        } catch (e: Exception) {
+            Notifier.failed(ctx, id, e.message ?: "แปลงไม่สำเร็จ")
+            cleanup(uris)
+            return Result.failure()
+        } finally {
+            dir.listFiles()?.forEach { it.delete() }
+        }
     }
 }
 
 /**
  * Wakes when the photo library changes (no background service needed), sends new
- * screenshots to the PC, then re-arms itself.
+ * screenshots to the selected PC, then re-arms itself.
  */
 class ScreenshotWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val ctx = applicationContext
         val prefs = Prefs(ctx)
-        if (!prefs.autoScreenshots || !prefs.isPaired) return Result.success()
+        val pc = prefs.selectedPc
+        if (!prefs.autoScreenshots || pc == null) return Result.success()
         val fresh = withContext(Dispatchers.IO) { Media.screenshotsAfter(ctx, prefs.lastScreenshotId) }
         if (fresh.isNotEmpty()) {
             prefs.lastScreenshotId = fresh.maxOf { it.first }
-            Uploads.enqueue(ctx, fresh.map { it.second }, SCREENSHOT_CATEGORY)
+            Jobs.send(ctx, fresh.map { it.second }, SCREENSHOT_CATEGORY, pc.id)
         }
         arm(ctx, ExistingWorkPolicy.APPEND_OR_REPLACE)
         return Result.success()
@@ -175,9 +255,7 @@ object Notifier {
     fun ensureChannel(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) {
-            nm.createNotificationChannel(
-                NotificationChannel(CHANNEL, "การส่งรูป", NotificationManager.IMPORTANCE_LOW)
-            )
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, "การส่งและแปลงไฟล์", NotificationManager.IMPORTANCE_LOW))
         }
     }
 
@@ -193,41 +271,28 @@ object Notifier {
         if (allowed) NotificationManagerCompat.from(ctx).notify(workId.hashCode(), b.build())
     }
 
-    fun progress(ctx: Context, workId: UUID, done: Int, total: Int, pc: String) {
+    fun progress(ctx: Context, workId: UUID, title: String, done: Int, total: Int) {
         val cancel = WorkManager.getInstance(ctx).createCancelPendingIntent(workId)
         post(
-            ctx, workId, builder(ctx)
-                .setContentTitle("กำลังส่ง ${done + 1}/$total รูปไป $pc")
-                .setProgress(total, done, false)
-                .setOngoing(true)
-                .setOnlyAlertOnce(true)
-                .addAction(0, "ยกเลิกการส่ง", cancel)
+            ctx, workId, builder(ctx).setContentTitle(title).setProgress(total, done, false)
+                .setOngoing(true).setOnlyAlertOnce(true).addAction(0, "ยกเลิก", cancel)
         )
     }
 
     fun waiting(ctx: Context, workId: UUID, total: Int, pc: String) {
         val cancel = WorkManager.getInstance(ctx).createCancelPendingIntent(workId)
         post(
-            ctx, workId, builder(ctx)
-                .setContentTitle("รอ $pc ออนไลน์")
-                .setContentText("$total รูปจะส่งอัตโนมัติเมื่อเชื่อมต่อได้")
-                .setOnlyAlertOnce(true)
-                .addAction(0, "ยกเลิกการส่ง", cancel)
+            ctx, workId, builder(ctx).setContentTitle("รอ $pc ออนไลน์")
+                .setContentText("$total ไฟล์จะส่งอัตโนมัติเมื่อเชื่อมต่อได้").setOnlyAlertOnce(true).addAction(0, "ยกเลิก", cancel)
         )
     }
 
-    fun done(ctx: Context, workId: UUID, sent: Int, category: String, pc: String) {
-        post(
-            ctx, workId, builder(ctx)
-                .setContentTitle("ส่งแล้ว $sent รูป")
-                .setContentText("ถึง $pc · หมวด $category")
-                .setAutoCancel(true)
-                .setTimeoutAfter(8000)
-        )
+    fun done(ctx: Context, workId: UUID, title: String, text: String) {
+        post(ctx, workId, builder(ctx).setContentTitle(title).setContentText(text).setAutoCancel(true).setTimeoutAfter(10000))
     }
 
     fun failed(ctx: Context, workId: UUID, msg: String) {
-        post(ctx, workId, builder(ctx).setContentTitle("ส่งไม่สำเร็จ").setContentText(msg).setAutoCancel(true))
+        post(ctx, workId, builder(ctx).setContentTitle("ไม่สำเร็จ").setContentText(msg).setStyle(NotificationCompat.BigTextStyle().bigText(msg)).setAutoCancel(true))
     }
 
     fun clear(ctx: Context, workId: UUID) {
@@ -235,22 +300,23 @@ object Notifier {
     }
 }
 
-/** Puts "PC ที่ทำงาน" in the top row of Android's share sheet, like Quick Share. */
+/** Each paired PC appears in the top row of Android's share sheet, like Quick Share. */
 object ShareShortcut {
     private const val CATEGORY = "app.relay.photodrop.category.SHARE_TARGET"
+    const val EXTRA_PC = "app.relay.photodrop.PC"
 
-    fun publish(ctx: Context, prefs: Prefs) {
-        val label = prefs.pcName
-        val shortcut = ShortcutInfoCompat.Builder(ctx, "pc")
-            .setShortLabel(label)
-            .setLongLabel("ส่งไป $label")
-            .setIcon(IconCompat.createWithResource(ctx, R.mipmap.ic_launcher))
-            .setIntent(Intent(ctx, ShareActivity::class.java).setAction(Intent.ACTION_SEND))
-            .setLongLived(true)
-            .setCategories(setOf(CATEGORY))
-            .build()
-        ShortcutManagerCompat.pushDynamicShortcut(ctx, shortcut)
+    fun sync(ctx: Context, prefs: Prefs) {
+        ShortcutManagerCompat.removeAllDynamicShortcuts(ctx)
+        prefs.pcs.forEach { pc ->
+            val shortcut = ShortcutInfoCompat.Builder(ctx, "pc-${pc.id}")
+                .setShortLabel(pc.name)
+                .setLongLabel("ส่งไป ${pc.name}")
+                .setIcon(IconCompat.createWithResource(ctx, R.mipmap.ic_launcher))
+                .setIntent(Intent(ctx, ShareActivity::class.java).setAction(Intent.ACTION_SEND).putExtra(EXTRA_PC, pc.id))
+                .setLongLived(true)
+                .setCategories(setOf(CATEGORY))
+                .build()
+            ShortcutManagerCompat.pushDynamicShortcut(ctx, shortcut)
+        }
     }
-
-    fun remove(ctx: Context) = ShortcutManagerCompat.removeAllDynamicShortcuts(ctx)
 }
