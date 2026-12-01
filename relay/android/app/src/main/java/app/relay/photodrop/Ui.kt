@@ -54,6 +54,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
@@ -253,14 +258,46 @@ fun DeviceStrip(
 
 // ---------- conversion wheel ----------
 
-/** Each slice's own shade along the YeetFlip gradient: blue → periwinkle → purple → lavender-pink. */
-private val WheelStops = listOf(Color(0xFF3D9CF0), Color(0xFF5F8EF0), Color(0xFF7F84EC), Color(0xFF9B76EC), Color(0xFFB06CE6), Color(0xFFCB7CD8))
+/** Pastel wheel (YeetFlip design): sky cyan at the top, through periwinkle and lavender, to pink. */
+private val WheelStops = listOf(Color(0xFF9EDCF8), Color(0xFFB4C4F6), Color(0xFFC4BBF5), Color(0xFFD8BFF3), Color(0xFFF0C6F1))
+private val WheelInk = Color(0xFF1D1B3A)
+private val WheelSub = Color(0xFF5E5482)
+private val WheelRing = Color(0xFF6C5CE7)
 
 fun wheelColor(i: Int, n: Int): Color {
     val t = if (n <= 1) 0f else i.toFloat() / (n - 1)
     val f = t * (WheelStops.size - 1)
     val k = minOf(f.toInt(), WheelStops.size - 2)
     return lerp(WheelStops[k], WheelStops[k + 1], f - k)
+}
+
+/**
+ * A ring sector shrunk by gap/2 + corner on every side. Filling it and stroking it 2×corner wide
+ * with round joins gives a slice with rounded corners and an even gap to its neighbours.
+ */
+private fun roundedSector(c: Offset, i: Int, n: Int, ro: Float, ri: Float, gap: Float, corner: Float): Path {
+    val a0 = -Math.PI / 2 - Math.PI / n + i * 2 * Math.PI / n
+    val a1 = a0 + 2 * Math.PI / n
+    val d = gap / 2 + corner
+    val rO = ro - corner
+    val rI = ri + corner
+    fun at(a: Double, r: Float, side: Int): Offset {
+        val ux = cos(a).toFloat(); val uy = sin(a).toFloat()
+        val nx = -uy * side; val ny = ux * side
+        val t = kotlin.math.sqrt(maxOf(r * r - d * d, 0f))
+        return Offset(c.x + d * nx + t * ux, c.y + d * ny + t * uy)
+    }
+    fun deg(p: Offset) = Math.toDegrees(atan2((p.y - c.y).toDouble(), (p.x - c.x).toDouble())).toFloat()
+    fun sweep(from: Offset, to: Offset): Float { var s = deg(to) - deg(from); while (s < 0) s += 360f; while (s >= 360f) s -= 360f; return s }
+    val iS = at(a0, rI, 1); val oS = at(a0, rO, 1); val oE = at(a1, rO, -1); val iE = at(a1, rI, -1)
+    return Path().apply {
+        moveTo(iS.x, iS.y)
+        lineTo(oS.x, oS.y)
+        arcTo(Rect(c, rO), deg(oS), sweep(oS, oE), forceMoveTo = false)
+        lineTo(iE.x, iE.y)
+        arcTo(Rect(c, rI), deg(iE), -sweep(iS, iE), forceMoveTo = false)
+        close()
+    }
 }
 
 /** What the wheel converts and where it sits (root coordinates, px). */
@@ -301,7 +338,7 @@ fun ConvertWheel(state: WheelState, onPick: (Target) -> Unit, onDismiss: () -> U
     }
 
     BoxWithConstraints(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.38f)).pointerInput(state) {
+        Modifier.fillMaxSize().background(Color(0xFF1D1B3A).copy(alpha = 0.22f)).pointerInput(state) {
             detectTapGestures { p ->
                 val i = state.pick(p, density)
                 if (i >= 0) onPick(state.targets[i]) else if (hypot(p.x - state.center.x, p.y - state.center.y) > (R_OUT.value + 14) * density) onDismiss()
@@ -314,53 +351,58 @@ fun ConvertWheel(state: WheelState, onPick: (Target) -> Unit, onDismiss: () -> U
         val cy = state.center.y.coerceIn(margin + 40 * density, constraints.maxHeight - margin)
         if (cx != state.center.x || cy != state.center.y) state.center = Offset(cx, cy)
 
-        Canvas(Modifier.fillMaxSize().scale(1f)) {
+        val mark = ImageBitmap.imageResource(R.drawable.brand_mark)
+        Canvas(Modifier.fillMaxSize()) {
             val c = state.center
             val ro = R_OUT.toPx() * pop.value
             val ri = R_IN.toPx() * pop.value
             val n = state.targets.size
-            val sweep = 360f / n
-            // draw resting slices first, the highlighted one last so its pop-out sits on top
-            val order = state.targets.indices.sortedBy { if (it == state.hover) 1 else 0 }
-            for (i in order) {
+            val gap = 6 * density * pop.value
+            val corner = 10 * density * pop.value
+            // white rim with a soft lavender shadow
+            for (k in 3 downTo 1) drawCircle(Color(0xFF503CA0).copy(alpha = 0.035f), radius = ro + (8 + k * 5) * density, center = c + Offset(0f, 10 * density))
+            drawCircle(Color.White, radius = ro + 8 * density, center = c)
+            for (i in 0 until n) {
                 val t = state.targets[i]
-                val hot = state.hover == i
-                val start = -90f - sweep / 2 + i * sweep
-                val mid = Math.toRadians((start + sweep / 2).toDouble())
-                val push = if (hot) 9 * density else 0f
-                val cc = Offset(c.x + (push * cos(mid)).toFloat(), c.y + (push * sin(mid)).toFloat())
-                val path = Path().apply {
-                    arcTo(Rect(cc, ro), start, sweep, forceMoveTo = true)
-                    arcTo(Rect(cc, ri), start + sweep, -sweep, forceMoveTo = false)
-                    close()
-                }
+                val path = roundedSector(c, i, n, ro, ri, gap, corner)
                 val color = wheelColor(i, n)
-                drawPath(path, if (hot) color else lerp(color, Color(0xFF1C1A27), 0.2f))
-                if (hot) drawPath(path, Color.White, style = Stroke(2.5f * density))
-                else drawPath(path, Color(0x8C0E0D14), style = Stroke(2f * density))
+                if (state.hover == i) {
+                    drawPath(path, WheelRing.copy(alpha = 0.18f), style = Stroke(corner * 2 + 18 * density, join = StrokeJoin.Round))
+                    drawPath(path, WheelRing, style = Stroke(corner * 2 + 6 * density, join = StrokeJoin.Round))
+                }
+                drawPath(path, color)
+                drawPath(path, color, style = Stroke(corner * 2, join = StrokeJoin.Round))
+                val mid = -Math.PI / 2 + i * 2 * Math.PI / n
                 val r = (ro + ri) / 2 + 2 * density
-                val at = Offset(cc.x + (r * cos(mid)).toFloat(), cc.y + (r * sin(mid)).toFloat())
-                val lbl = measurer.measure(t.label, TextStyle(color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
-                val dy = if (t.sub.isNotEmpty()) -7 * density else 0f
+                val at = Offset(c.x + (r * cos(mid)).toFloat(), c.y + (r * sin(mid)).toFloat())
+                val lbl = measurer.measure(t.label, TextStyle(color = WheelInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold))
+                val dy = if (t.sub.isNotEmpty()) -8 * density else 0f
                 drawText(lbl, topLeft = Offset(at.x - lbl.size.width / 2, at.y - lbl.size.height / 2 + dy))
                 if (t.sub.isNotEmpty()) {
-                    val sub = measurer.measure(t.sub, TextStyle(color = Color.White.copy(alpha = 0.78f), fontSize = 10.sp))
+                    val sub = measurer.measure(t.sub, TextStyle(color = WheelSub, fontSize = 12.sp, fontWeight = FontWeight.Bold))
                     drawText(sub, topLeft = Offset(at.x - sub.size.width / 2, at.y + 5 * density))
                 }
             }
-            val hoverColor = state.targets.indices.firstOrNull { it == state.hover }?.let { wheelColor(it, n) }
-            drawCircle(hoverColor ?: Color(0xFF2A2738), radius = ri - 2 * density, center = c)
-            drawCircle(Color(0xFF141218), radius = ri - 7 * density, center = c)
-            val head = measurer.measure("${state.count} ${state.source}", TextStyle(color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
-            drawText(head, topLeft = Offset(c.x - head.size.width / 2, c.y - head.size.height + 4 * density))
+            // centre: white disc, the YeetFlip mark, count and target
+            drawCircle(Color(0xFF503CA0).copy(alpha = 0.08f), radius = ri + 1 * density, center = c + Offset(0f, 3 * density))
+            drawCircle(Color.White, radius = ri - 2 * density, center = c)
+            drawCircle(Color(0xFFF5F3FB), radius = ri - 6 * density, center = c)
+            val mw = (ri * 0.95f).toInt()
+            val mh = (mw * mark.height / mark.width.toFloat()).toInt()
+            drawImage(mark, dstOffset = IntOffset((c.x - mw / 2).toInt(), (c.y - mh - 6 * density).toInt()), dstSize = IntSize(mw, mh))
+            val head = measurer.measure("${state.count} ${state.source}", TextStyle(color = WheelInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold))
+            drawText(head, topLeft = Offset(c.x - head.size.width / 2, c.y - 4 * density))
             val h = state.targets.getOrNull(state.hover)
             val hint = when {
                 h != null -> "→ " + h.label + if (h.sub.isNotEmpty()) " ${h.sub}" else ""
                 state.dragging -> "ลากไปที่รูปแบบ"
                 else -> "แตะรูปแบบ"
             }
-            val sub = measurer.measure(hint, TextStyle(color = hoverColor ?: Color.White.copy(alpha = 0.65f), fontSize = 11.sp, fontWeight = FontWeight.Medium))
-            drawText(sub, topLeft = Offset(c.x - sub.size.width / 2, c.y + 6 * density))
+            val sub = measurer.measure(
+                hint,
+                TextStyle(brush = Brush.linearGradient(listOf(Color(0xFF4A6CF0), Color(0xFF8A5CE8))), fontSize = 14.sp, fontWeight = FontWeight.Bold),
+            )
+            drawText(sub, topLeft = Offset(c.x - sub.size.width / 2, c.y + head.size.height - 6 * density))
         }
     }
 }

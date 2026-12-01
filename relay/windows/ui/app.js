@@ -389,8 +389,8 @@ function sector(i, n) {
   return `M ${p(R_OUT, a0)} A ${R_OUT} ${R_OUT} 0 0 1 ${p(R_OUT, a1)} L ${p(R_IN, a1)} A ${R_IN} ${R_IN} 0 0 0 ${p(R_IN, a0)} Z`;
 }
 
-// Each slice gets its own shade along the YeetFlip gradient: blue → periwinkle → purple → lavender-pink.
-const WHEEL_STOPS = [[0x3d, 0x9c, 0xf0], [0x5f, 0x8e, 0xf0], [0x7f, 0x84, 0xec], [0x9b, 0x76, 0xec], [0xb0, 0x6c, 0xe6], [0xcb, 0x7c, 0xd8]];
+// Pastel wheel (YeetFlip design): sky cyan at the top, through periwinkle and lavender, to pink.
+const WHEEL_STOPS = [[0x9e, 0xdc, 0xf8], [0xb4, 0xc4, 0xf6], [0xc4, 0xbb, 0xf5], [0xd8, 0xbf, 0xf3], [0xf0, 0xc6, 0xf1]];
 function wheelColor(i, n) {
   const t = n <= 1 ? 0 : i / (n - 1);
   const f = t * (WHEEL_STOPS.length - 1);
@@ -399,7 +399,27 @@ function wheelColor(i, n) {
   return WHEEL_STOPS[k].map((c, j) => Math.round(c + (WHEEL_STOPS[k + 1][j] - c) * u));
 }
 const rgb = (c) => `rgb(${c.join(',')})`;
-const deeper = (c) => c.map((v, j) => Math.round(v * 0.8 + [0x1c, 0x1a, 0x27][j] * 0.2)); // resting shade
+
+const GAP = 7;      // white gap between slices
+const CORNER = 12;  // corner radius of each slice
+
+/** A ring sector shrunk by GAP/2 + CORNER; stroking it CORNER*2 wide with round joins gives rounded corners. */
+function roundedSector(i, n) {
+  const a0 = -Math.PI / 2 - Math.PI / n + (i * 2 * Math.PI) / n;
+  const a1 = a0 + (2 * Math.PI) / n;
+  const d = GAP / 2 + CORNER;
+  const ro = R_OUT - CORNER;
+  const ri = R_IN + CORNER;
+  // point at radius r on the line parallel to the edge at angle a, offset by d into the slice
+  const at = (a, r, side) => {
+    const ux = Math.cos(a), uy = Math.sin(a);
+    const nx = -uy * side, ny = ux * side;
+    const t = Math.sqrt(Math.max(r * r - d * d, 0));
+    return [(d * nx + t * ux).toFixed(2), (d * ny + t * uy).toFixed(2)];
+  };
+  const [is, os, oe, ie] = [at(a0, ri, 1), at(a0, ro, 1), at(a1, ro, -1), at(a1, ri, -1)];
+  return `M ${is} L ${os} A ${ro} ${ro} 0 0 1 ${oe} L ${ie} A ${ri} ${ri} 0 0 0 ${is} Z`;
+}
 
 function renderWheel() {
   const w = wheel;
@@ -407,26 +427,32 @@ function renderWheel() {
   const slices = w.targets
     .map((t, i) => {
       const mid = -Math.PI / 2 + (i * 2 * Math.PI) / n;
-      const r = (R_IN + R_OUT) / 2 + 4;
+      const r = (R_IN + R_OUT) / 2 + 2;
       const x = (r * Math.cos(mid)).toFixed(1);
       const y = (r * Math.sin(mid)).toFixed(1);
-      const c = wheelColor(i, n);
+      const c = rgb(wheelColor(i, n));
       const hot = w.hover === i;
-      const push = hot ? `translate(${(9 * Math.cos(mid)).toFixed(1)}px, ${(9 * Math.sin(mid)).toFixed(1)}px)` : 'none';
-      return `<g class="slice ${hot ? 'hot' : ''}" style="transform:${push}">
-        <path d="${sector(i, n)}" style="fill:${rgb(hot ? c : deeper(c))}"></path>
-        <text x="${x}" y="${t.sub ? +y - 4 : +y + 6}" class="lb">${esc(t.label)}</text>
-        ${t.sub ? `<text x="${x}" y="${+y + 14}" class="sb2">${esc(t.sub)}</text>` : ''}
+      const d = roundedSector(i, n);
+      return `<g class="slice ${hot ? 'hot' : ''}">
+        ${hot ? `<path d="${d}" class="ring" style="stroke-width:${CORNER * 2 + 6}px"></path>` : ''}
+        <path d="${d}" style="fill:${c};stroke:${c};stroke-width:${CORNER * 2}px"></path>
+        <text x="${x}" y="${t.sub ? +y - 2 : +y + 7}" class="lb">${esc(t.label)}</text>
+        ${t.sub ? `<text x="${x}" y="${+y + 17}" class="sb2">${esc(t.sub)}</text>` : ''}
       </g>`;
     })
     .join('');
   const hov = w.hover >= 0 ? w.targets[w.hover] : null;
-  const hovColor = hov ? rgb(wheelColor(w.hover, n)) : 'rgba(255,255,255,.6)';
   $('#wheel').innerHTML = `<svg viewBox="-190 -190 380 380" role="menu" aria-label="แปลงไฟล์เป็น">
+    <defs>
+      <linearGradient id="arrow" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a6cf0"/><stop offset="1" stop-color="#8a5ce8"/></linearGradient>
+      <radialGradient id="hubFill" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f3f1fb"/></radialGradient>
+    </defs>
+    <circle r="${R_OUT + 8}" class="rim"></circle>
     ${slices}
-    <circle r="${R_IN - 6}" class="hub" style="${hov ? `stroke:${hovColor}` : ''}"></circle>
-    <text y="2" class="c1">${w.count} ${esc(w.source)}</text>
-    <text y="24" class="c2" style="fill:${hovColor}">${hov ? '→ ' + esc(hov.label + (hov.sub ? ' ' + hov.sub : '')) : w.dragging ? 'วางบนรูปแบบที่ต้องการ' : 'เลือกรูปแบบ'}</text>
+    <circle r="${R_IN - 2}" class="hub"></circle>
+    <image href="mark.png" x="-34" y="-46" width="68" height="39"></image>
+    <text y="20" class="c1">${w.count} ${esc(w.source)}</text>
+    <text y="42" class="c2">${hov ? '→ ' + esc(hov.label + (hov.sub ? ' ' + hov.sub : '')) : w.dragging ? 'วางบนรูปแบบ' : 'เลือกรูปแบบ'}</text>
   </svg>`;
   $('#wheel').style.left = w.cx + 'px';
   $('#wheel').style.top = w.cy + 'px';

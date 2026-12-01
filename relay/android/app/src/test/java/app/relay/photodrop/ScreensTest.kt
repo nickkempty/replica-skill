@@ -63,7 +63,7 @@ class ScreensTest {
 
     @Test fun wheel() {
         val state = WheelState(listOf(Uri.EMPTY), 1, "HEIC", Targets.forItem(Kind.IMAGE, "a.heic"), Offset(618f, 1250f))
-            .apply { hover = 0; dragging = true }
+            .apply { hover = 1; dragging = true }
         rule.setContent {
             RelayTheme {
                 Box(Modifier.fillMaxSize().background(Color(0xFFDDDDE3))) { ConvertWheel(state, {}, {}) }

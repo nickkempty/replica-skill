@@ -1,6 +1,6 @@
 [package]
 name = "relay"
-version = "1.4.1"
+version = "1.4.2"
 edition = "2021"
 description = "Relay: receive photos from your phone"
 
