@@ -260,9 +260,7 @@ pub fn convert_all(src: &Path, target: &Target, tools: &Tools, progress: &mut dy
 
 fn render_pdf(src: &Path, target: &Target, tools: &Tools, progress: &mut dyn FnMut(f32)) -> Result<Vec<PathBuf>, ConvertError> {
     use pdfium_render::prelude::*;
-    let lib = tools.pdfium.as_ref().ok_or_else(|| err("ไม่พบตัวอ่าน PDF ลองติดตั้ง YeetFlip ใหม่"))?;
-    let bindings = Pdfium::bind_to_library(lib).map_err(|_| err("ไม่พบตัวอ่าน PDF ลองติดตั้ง YeetFlip ใหม่"))?;
-    let pdfium = Pdfium::new(bindings);
+    let pdfium = crate::pdf::pdfium(tools)?;
     let doc = pdfium.load_pdf_from_file(src, None).map_err(|_| err("เปิด PDF นี้ไม่ได้ (อาจมีรหัสผ่านหรือไฟล์เสีย)"))?;
     let pages = doc.pages();
     let count = pages.len() as usize;

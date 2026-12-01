@@ -47,7 +47,8 @@ function renderNav() {
     `<div class="grp">หมวดหมู่</div>` +
     cats.map((c) => item(c, c, `<span class="dot" style="background:${color(c)}"></span>`, count((p) => p.category === c))).join('') +
     `<div class="grp">เครื่องมือ</div>` +
-    item('convert', 'แปลงไฟล์', icon('wheel'), 0, jobsRunning() ? `<span class="badge">${jobsRunning()}</span>` : '<span class="ct"></span>');
+    item('convert', 'แปลงไฟล์', icon('wheel'), 0, jobsRunning() ? `<span class="badge">${jobsRunning()}</span>` : '<span class="ct"></span>') +
+    item('pdf', 'จัดการ PDF', icon('pages'), 0, org.pages.length ? `<span class="ct">${org.pages.length} หน้า</span>` : '<span class="ct"></span>');
 }
 
 function filtered() {
@@ -59,7 +60,7 @@ function filtered() {
 }
 
 function viewTitle() {
-  return KINDS.find((k) => k.v === view)?.n ?? (view === 'convert' ? 'แปลงไฟล์' : view);
+  return KINDS.find((k) => k.v === view)?.n ?? (view === 'convert' ? 'แปลงไฟล์' : view === 'pdf' ? 'จัดการ PDF' : view);
 }
 
 // ---------- grid ----------
@@ -105,7 +106,9 @@ function renderContent() {
   document.body.classList.toggle('selecting', selecting || selected.size > 0);
   $('#selectMode').classList.toggle('on', selecting);
   $('#selectMode span').textContent = selecting ? 'เสร็จ' : 'เลือก';
+  $('#pdfbar').hidden = view !== 'pdf';
   if (view === 'convert') return renderConvert();
+  if (view === 'pdf') return renderOrganizer();
   $('#openFolder').hidden = false;
   $('#selectMode').hidden = false;
   $('.search').hidden = false;
@@ -158,6 +161,7 @@ function renderSelbar() {
   const items = [...selected].map(byPath).filter(Boolean);
   $('#selCount').textContent = `เลือก ${n} รายการ`;
   $('#selCopy').disabled = !(n === 1 && items[0]?.kind === 'image');
+  $('#selOrganize').hidden = !items.length || !items.every((p) => p.kind === 'pdf');
   $('#selMove').innerHTML = `<option value="" selected disabled>ย้ายไปหมวด…</option>` + cats.map((c) => `<option>${esc(c)}</option>`).join('');
 }
 
@@ -207,6 +211,7 @@ $('#selConvert').onclick = () => {
 };
 $('#selCopy').onclick = () => copyImage([...selected][0]);
 $('#selReveal').onclick = () => invoke('reveal', { path: [...selected][0] });
+$('#selOrganize').onclick = () => openOrganizer([...selected]);
 $('#selMove').onchange = async (e) => {
   const cat = e.target.value;
   let moved = 0;
@@ -245,6 +250,7 @@ function openViewer(p) {
   $('#vMeta').innerHTML = `<dt>ได้รับ</dt><dd>${when(p.received_ms)}</dd><dt>ขนาด</dt><dd>${size(p.size)}</dd><dt>ชนิด</dt><dd>${esc(extOf(p.name))}</dd>`;
   $('#vMove').innerHTML = cats.map((c) => `<option ${c === p.category ? 'selected' : ''}>${esc(c)}</option>`).join('');
   $('#vCopy').hidden = p.kind !== 'image';
+  $('#vOrganize').hidden = p.kind !== 'pdf';
   $('#viewer').hidden = false;
   $('#vConvert').focus();
 }
@@ -266,6 +272,7 @@ async function copyImage(path) {
 }
 
 $('#vClose').onclick = closeViewer;
+$('#vOrganize').onclick = () => { const p = current; closeViewer(); openOrganizer([p.path]); };
 $('#vCopy').onclick = () => current && copyImage(current.path);
 $('#vReveal').onclick = () => current && invoke('reveal', { path: current.path });
 $('#vConvert').onclick = () => current && openWheel([current.path], innerWidth / 2 - 150, innerHeight / 2);
@@ -339,6 +346,7 @@ $('#nav').addEventListener('click', (e) => {
 
 document.addEventListener('keydown', (e) => {
   if (e.target.matches('input, select') && e.key !== 'Escape') return;
+  if (view === 'pdf' && $('#viewer').hidden && !wheel && organizerKey(e)) return;
   if (e.key === 'Escape') {
     if (wheel) closeWheel();
     else if (!$('#viewer').hidden) closeViewer();
@@ -536,6 +544,7 @@ let dragPaths = null;
 listen('tauri://drag-enter', async (e) => {
   dragPaths = e.payload.paths || [];
   document.body.classList.add('dropping');
+  if (view === 'pdf') return;
   const { x, y } = pos(e.payload.position);
   if (dragPaths.length) await openWheel(dragPaths, x, y, true);
 });
@@ -549,6 +558,7 @@ listen('tauri://drag-leave', () => {
 });
 listen('tauri://drag-drop', async (e) => {
   document.body.classList.remove('dropping');
+  if (view === 'pdf') return addPdfs(e.payload.paths || dragPaths || []);
   const { x, y } = pos(e.payload.position);
   if (!wheel) await openWheel(e.payload.paths || dragPaths || [], x, y);
   if (!wheel) return;
@@ -679,3 +689,324 @@ listen('update-progress', (e) => {
   setTimeout(checkUpdate, 4000);
   setInterval(checkUpdate, 6 * 60 * 60 * 1000);
 })();
+
+
+// ---------- PDF organiser: merge, delete, rotate, reorder, extract ----------
+// The page list is the whole model; saving writes it out as a new PDF.
+
+const SRC_COLORS = ['#9edcf8', '#c4bbf5', '#f0c6f1', '#b4c4f6', '#d8bff3', '#a9e5d6'];
+const org = { sources: [], pages: [], sel: new Set(), history: [], anchor: null, nextId: 1 };
+const thumbs = new Map(); // "path#page" -> blob URL
+
+function orgSnapshot() {
+  org.history.push(JSON.stringify(org.pages));
+  if (org.history.length > 60) org.history.shift();
+}
+function orgUndo() {
+  const prev = org.history.pop();
+  if (!prev) return;
+  org.pages = JSON.parse(prev);
+  org.sel.clear();
+  renderOrganizer();
+}
+
+async function addPdfs(paths) {
+  const fresh = paths.filter((p) => /\.pdf$/i.test(p) && !org.sources.some((s) => s.path === p));
+  if (!fresh.length) {
+    if (paths.length) toast('เพิ่มได้เฉพาะไฟล์ PDF', 'หรือไฟล์นี้อยู่ในรายการแล้ว');
+    return;
+  }
+  try {
+    const added = await invoke('pdf_open', { paths: fresh });
+    orgSnapshot();
+    for (const src of added) {
+      const file = org.sources.length;
+      org.sources.push({ ...src, color: SRC_COLORS[file % SRC_COLORS.length] });
+      src.pages.forEach((pg) => org.pages.push({ id: org.nextId++, file, page: pg.index, rotate: 0 }));
+    }
+    renderOrganizer();
+    renderNav();
+  } catch (e) {
+    toast('เปิด PDF ไม่ได้', String(e));
+  }
+}
+
+function openOrganizer(paths) {
+  view = 'pdf';
+  setSel([]);
+  selecting = false;
+  render();
+  addPdfs(paths);
+}
+
+function removeSource(file) {
+  orgSnapshot();
+  org.pages = org.pages.filter((p) => p.file !== file);
+  org.sources[file].removed = true;
+  org.sel.clear();
+  if (org.sources.every((s) => s.removed)) { org.sources = []; org.pages = []; org.history = []; }
+  renderOrganizer();
+  renderNav();
+}
+
+function rotatePages(ids, by) {
+  orgSnapshot();
+  org.pages.forEach((p) => { if (ids.has(p.id)) p.rotate = (((p.rotate + by) % 360) + 360) % 360; });
+  renderOrganizer();
+}
+
+function deletePages(ids) {
+  if (!ids.size) return;
+  orgSnapshot();
+  org.pages = org.pages.filter((p) => !ids.has(p.id));
+  org.sel.clear();
+  renderOrganizer();
+  renderNav();
+  toast(`ลบ ${ids.size} หน้าแล้ว`, 'กด Ctrl+Z เพื่อย้อนกลับ');
+}
+
+async function savePdf(pages, label) {
+  const used = [...new Set(pages.map((p) => p.file))].sort((a, b) => a - b);
+  const remap = new Map(used.map((f, i) => [f, i]));
+  try {
+    const out = await invoke('pdf_save', {
+      sources: used.map((f) => org.sources[f].path),
+      pages: pages.map((p) => ({ file: remap.get(p.file), page: p.page, rotate: p.rotate })),
+    });
+    const t = toast(label, `${out.name} · ${pages.length} หน้า · คลิกเพื่อดูไฟล์`);
+    t.onclick = () => { t.remove(); invoke('reveal', { path: out.path }); };
+    if (out.in_library) invoke('list_photos').then((p) => { photos = p; renderNav(); });
+    doneList.unshift({ name: out.name, output: out.path, output_name: out.name, outputs: [out.path] });
+  } catch (e) {
+    toast('บันทึกไม่สำเร็จ', String(e));
+  }
+}
+
+// Fit a page (after its extra rotation) into the card's preview box.
+const BOX_W = 150, BOX_H = 196;
+function fitStyle(p, natural) {
+  const info = org.sources[p.file].pages[p.page];
+  const [w0, h0] = natural || [info.width, info.height];
+  const turned = p.rotate % 180 !== 0;
+  const [ew, eh] = turned ? [h0, w0] : [w0, h0];
+  const k = Math.min(BOX_W / ew, BOX_H / eh);
+  const [dw, dh] = [ew * k, eh * k];
+  const [iw, ih] = turned ? [dh, dw] : [dw, dh];
+  return `width:${iw.toFixed(1)}px;height:${ih.toFixed(1)}px;transform:translate(-50%,-50%) rotate(${p.rotate}deg)`;
+}
+
+const thumbObserver = new IntersectionObserver(
+  (entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      thumbObserver.unobserve(e.target);
+      loadThumb(e.target);
+    }
+  },
+  { root: $('#main'), rootMargin: '600px' }
+);
+
+async function loadThumb(img) {
+  const key = img.dataset.k;
+  let url = thumbs.get(key);
+  if (!url) {
+    const [path, page] = [img.dataset.path, +img.dataset.page];
+    try {
+      const buf = await invoke('pdf_thumb', { path, page, width: 300 });
+      url = URL.createObjectURL(new Blob([buf], { type: 'image/png' }));
+      thumbs.set(key, url);
+    } catch {
+      return;
+    }
+  }
+  img.onload = () => {
+    const p = org.pages.find((x) => x.id === +img.closest('.pg')?.dataset.id);
+    if (p) img.style.cssText = fitStyle(p, [img.naturalWidth, img.naturalHeight]);
+    img.classList.add('in');
+  };
+  img.src = url;
+}
+
+function renderOrganizer() {
+  $('#title').textContent = 'จัดการ PDF';
+  $('#openFolder').hidden = true;
+  $('#selectMode').hidden = true;
+  $('.search').hidden = true;
+  $('#selbar').hidden = true;
+  const live = org.sources.filter((s) => !s.removed);
+  if (!org.pages.length && !live.length) {
+    $('#sub').textContent = 'รวมไฟล์ ลบหน้า หมุน และจัดเรียงหน้าใหม่ ไฟล์เดิมไม่ถูกแก้ไข';
+    $('#content').innerHTML = `<div class="stage">
+        <span class="em-ic big">${icon('pages')}</span>
+        <h2>ลากไฟล์ PDF มาวางตรงนี้</h2>
+        <p>รวมหลายไฟล์เป็นไฟล์เดียว ลบหน้าที่ไม่ต้องการ หมุนหน้า ลากเพื่อเรียงหน้าใหม่ หรือแยกบางหน้าออกเป็นไฟล์ใหม่</p>
+        <div class="row"><button class="btn pri" data-org="pick">${icon('plus')}เลือกไฟล์ PDF</button></div>
+        <p class="muted small">หรือเลือกไฟล์ PDF ในคลัง แล้วกด “จัดการ PDF” ที่แถบด้านล่าง</p>
+      </div>`;
+    $('#pdfbar').hidden = true;
+    return;
+  }
+  $('#sub').textContent = `${org.pages.length} หน้า จาก ${live.length} ไฟล์ · คลิกเพื่อเลือก ลากเพื่อจัดลำดับ`;
+  const chips = org.sources
+    .map((s, i) => (s.removed ? '' : `<span class="src-chip"><i style="background:${s.color}"></i><b>${esc(s.name)}</b><small>${s.pages.length} หน้า</small><button data-org="rmsrc" data-f="${i}" aria-label="เอาไฟล์นี้ออก">${icon('close')}</button></span>`))
+    .join('');
+  const cards = org.pages
+    .map((p, i) => {
+      const src = org.sources[p.file];
+      const k = `${src.path}#${p.page}`;
+      return `<div class="pg ${org.sel.has(p.id) ? 'sel' : ''}" data-id="${p.id}" style="--src:${src.color}">
+        <div class="pg-box"><img data-k="${esc(k)}" data-path="${esc(src.path)}" data-page="${p.page}" style="${fitStyle(p)}" alt=""></div>
+        <div class="pg-actions">
+          <button data-org="rotl" title="หมุนซ้าย">${icon('rotl')}</button>
+          <button data-org="rotr" title="หมุนขวา">${icon('rotr')}</button>
+          <button data-org="del" title="ลบหน้า">${icon('trash')}</button>
+        </div>
+        <div class="pg-foot"><span class="pg-n">${i + 1}</span><span class="pg-src">${live.length > 1 ? esc(src.name.replace(/\.pdf$/i, '')) + ' · ' : ''}หน้า ${p.page + 1}</span></div>
+      </div>`;
+    })
+    .join('');
+  $('#content').innerHTML = `<div class="src-row">${chips}<button class="src-add" data-org="pick">${icon('plus')}เพิ่ม PDF</button></div>
+    <div class="pages" id="pages">${cards || '<p class="muted">ลบทุกหน้าแล้ว กด Ctrl+Z เพื่อย้อนกลับ</p>'}</div>`;
+  document.querySelectorAll('#pages img[data-k]').forEach((img) => {
+    if (thumbs.has(img.dataset.k)) loadThumb(img);
+    else thumbObserver.observe(img);
+  });
+  renderPdfBar();
+}
+
+function renderPdfBar() {
+  const bar = $('#pdfbar');
+  bar.hidden = view !== 'pdf' || !org.pages.length;
+  if (bar.hidden) return;
+  const n = org.sel.size;
+  bar.innerHTML = n
+    ? `<span class="sel-count">เลือก ${n} หน้า</span>
+       <button class="sb" data-org="rotl-sel">${icon('rotl')}หมุนซ้าย</button>
+       <button class="sb" data-org="rotr-sel">${icon('rotr')}หมุนขวา</button>
+       <button class="sb" data-org="del-sel">${icon('trash')}ลบ</button>
+       <button class="sb pri" data-org="extract">${icon('extract')}แยกเป็นไฟล์ใหม่</button>
+       <button class="sb icon" data-org="clearsel" aria-label="ยกเลิกการเลือก">${icon('close')}</button>`
+    : `<span class="sel-count">${org.pages.length} หน้า</span>
+       <button class="sb" data-org="undo" ${org.history.length ? '' : 'disabled'}>${icon('undo')}ย้อนกลับ</button>
+       <button class="sb" data-org="reset">เริ่มใหม่</button>
+       <button class="sb pri" data-org="save">${icon('pages')}${org.sources.filter((s) => !s.removed).length > 1 ? 'รวมและบันทึกเป็น PDF ใหม่' : 'บันทึกเป็น PDF ใหม่'}</button>`;
+}
+
+function selectPage(id, e) {
+  const ids = org.pages.map((p) => p.id);
+  if (e.shiftKey && org.anchor != null) {
+    const [a, b] = [ids.indexOf(org.anchor), ids.indexOf(id)].sort((x, y) => x - y);
+    ids.slice(a, b + 1).forEach((x) => org.sel.add(x));
+  } else if (e.ctrlKey || e.metaKey || org.sel.size) {
+    org.sel.has(id) ? org.sel.delete(id) : org.sel.add(id);
+    org.anchor = id;
+  } else {
+    org.sel.add(id);
+    org.anchor = id;
+  }
+  document.querySelectorAll('.pg').forEach((c) => c.classList.toggle('sel', org.sel.has(+c.dataset.id)));
+  renderPdfBar();
+}
+
+async function orgAction(act, el) {
+  const card = el.closest('.pg');
+  const id = card ? +card.dataset.id : null;
+  switch (act) {
+    case 'pick': return addPdfs(await invoke('pick_pdfs'));
+    case 'rmsrc': return removeSource(+el.dataset.f);
+    case 'rotl': return rotatePages(new Set([id]), -90);
+    case 'rotr': return rotatePages(new Set([id]), 90);
+    case 'del': return deletePages(new Set([id]));
+    case 'rotl-sel': return rotatePages(org.sel, -90);
+    case 'rotr-sel': return rotatePages(org.sel, 90);
+    case 'del-sel': return deletePages(new Set(org.sel));
+    case 'clearsel': org.sel.clear(); return renderOrganizer();
+    case 'undo': return orgUndo();
+    case 'reset': org.sources = []; org.pages = []; org.sel.clear(); org.history = []; renderOrganizer(); return renderNav();
+    case 'extract': return savePdf(org.pages.filter((p) => org.sel.has(p.id)), `แยก ${org.sel.size} หน้าเป็นไฟล์ใหม่แล้ว`);
+    case 'save': return savePdf(org.pages, 'บันทึก PDF แล้ว');
+  }
+}
+
+$('#pdfbar').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-org]');
+  if (b && !b.disabled) orgAction(b.dataset.org, b);
+});
+
+// Reorder by dragging (pointer events: the webview's HTML drag-and-drop is taken by file drops).
+let drag = null;
+$('#content').addEventListener('pointerdown', (e) => {
+  if (view !== 'pdf' || e.button !== 0) return;
+  const b = e.target.closest('[data-org]');
+  if (b) return; // buttons handle their own click
+  const card = e.target.closest('.pg');
+  if (!card) return;
+  drag = { id: +card.dataset.id, x: e.clientX, y: e.clientY, moving: false, card, target: null, after: false, e };
+  card.setPointerCapture(e.pointerId);
+});
+$('#content').addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  if (!drag.moving && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+  if (!drag.moving) {
+    drag.moving = true;
+    if (!org.sel.has(drag.id)) { org.sel.clear(); org.sel.add(drag.id); }
+    document.querySelectorAll('.pg').forEach((c) => c.classList.toggle('sel', org.sel.has(+c.dataset.id)));
+    const ghost = drag.card.cloneNode(true);
+    ghost.classList.add('ghost');
+    if (org.sel.size > 1) ghost.dataset.count = org.sel.size;
+    document.body.appendChild(ghost);
+    drag.ghost = ghost;
+    document.body.classList.add('reordering');
+  }
+  drag.ghost.style.left = e.clientX - 75 + 'px';
+  drag.ghost.style.top = e.clientY - 110 + 'px';
+  drag.ghost.hidden = true;
+  const under = document.elementFromPoint(e.clientX, e.clientY)?.closest('.pg');
+  drag.ghost.hidden = false;
+  document.querySelectorAll('.pg.drop-before, .pg.drop-after').forEach((c) => c.classList.remove('drop-before', 'drop-after'));
+  if (under && !org.sel.has(+under.dataset.id)) {
+    const r = under.getBoundingClientRect();
+    drag.after = e.clientX > r.left + r.width / 2;
+    drag.target = +under.dataset.id;
+    under.classList.add(drag.after ? 'drop-after' : 'drop-before');
+  } else {
+    drag.target = null;
+  }
+  // scroll near the edges
+  const m = $('#main').getBoundingClientRect();
+  if (e.clientY > m.bottom - 60) $('#main').scrollTop += 14;
+  if (e.clientY < m.top + 140) $('#main').scrollTop -= 14;
+});
+function endDrag(e) {
+  if (!drag) return;
+  const d = drag;
+  drag = null;
+  document.body.classList.remove('reordering');
+  d.ghost?.remove();
+  document.querySelectorAll('.pg.drop-before, .pg.drop-after').forEach((c) => c.classList.remove('drop-before', 'drop-after'));
+  if (!d.moving) return selectPage(d.id, d.e);
+  if (d.target == null) return;
+  orgSnapshot();
+  const moving = org.pages.filter((p) => org.sel.has(p.id));
+  const rest = org.pages.filter((p) => !org.sel.has(p.id));
+  let at = rest.findIndex((p) => p.id === d.target) + (d.after ? 1 : 0);
+  rest.splice(at, 0, ...moving);
+  org.pages = rest;
+  renderOrganizer();
+}
+$('#content').addEventListener('pointerup', endDrag);
+$('#content').addEventListener('pointercancel', endDrag);
+$('#content').addEventListener('click', (e) => {
+  if (view !== 'pdf') return;
+  const b = e.target.closest('[data-org]');
+  if (b) { e.stopPropagation(); orgAction(b.dataset.org, b); }
+}, true);
+
+function organizerKey(e) {
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); orgUndo(); return true; }
+  if (mod && e.key.toLowerCase() === 'a') { e.preventDefault(); org.pages.forEach((p) => org.sel.add(p.id)); renderOrganizer(); return true; }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && org.sel.size) { e.preventDefault(); deletePages(new Set(org.sel)); return true; }
+  if (e.key === 'Escape' && org.sel.size) { org.sel.clear(); renderOrganizer(); return true; }
+  return false;
+}

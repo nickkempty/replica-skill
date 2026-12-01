@@ -13,6 +13,7 @@ use std::thread;
 use std::time::UNIX_EPOCH;
 
 pub mod convert;
+pub mod pdf;
 
 pub const DEFAULT_PORT: u16 = 47800;
 /// Large enough for long phone videos; bodies are streamed to disk, never held in memory.

@@ -247,6 +247,92 @@ fn reveal(state: State<AppState>, path: Option<String>) -> Result<(), String> {
     Ok(())
 }
 
+// ---------- PDF organiser ----------
+
+#[derive(Serialize)]
+struct PdfSource {
+    path: String,
+    name: String,
+    pages: Vec<relay_core::pdf::PageInfo>,
+}
+
+/// Page sizes and rotation for each PDF the user opens in the organiser.
+#[tauri::command]
+async fn pdf_open(state: State<'_, AppState>, paths: Vec<String>) -> Result<Vec<PdfSource>, String> {
+    let tools = state.tools.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        paths
+            .into_iter()
+            .filter(|p| convert::kind_of(Path::new(p)) == Kind::Pdf)
+            .map(|p| {
+                let pages = relay_core::pdf::page_info(&tools, Path::new(&p)).map_err(|e| e.to_string())?;
+                let name = Path::new(&p).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                Ok(PdfSource { path: p, name, pages })
+            })
+            .collect::<Result<Vec<_>, String>>()
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// A page thumbnail as raw PNG bytes (the UI turns it into a blob URL).
+#[tauri::command]
+async fn pdf_thumb(state: State<'_, AppState>, path: String, page: u16, width: i32) -> Result<tauri::ipc::Response, String> {
+    let tools = state.tools.clone();
+    let png = tauri::async_runtime::spawn_blocking(move || relay_core::pdf::thumbnail_png(&tools, Path::new(&path), page, width))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+    Ok(tauri::ipc::Response::new(png))
+}
+
+#[derive(Serialize)]
+struct Saved {
+    path: String,
+    name: String,
+    in_library: bool,
+}
+
+/// Writes the organised page list as a new PDF next to the first source.
+#[tauri::command]
+async fn pdf_save(state: State<'_, AppState>, sources: Vec<String>, pages: Vec<relay_core::pdf::PageRef>) -> Result<Saved, String> {
+    let tools = state.tools.clone();
+    let lib = state.lib.clone();
+    let converted = state.converted.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let srcs: Vec<PathBuf> = sources.iter().map(PathBuf::from).collect();
+        if srcs.is_empty() {
+            return Err("ยังไม่มีไฟล์ PDF".to_string());
+        }
+        let out = relay_core::pdf::output_path(&srcs);
+        relay_core::pdf::build(&tools, &srcs, &pages, &out).map_err(|e| e.to_string())?;
+        converted.lock().unwrap().insert(out.clone());
+        Ok(Saved {
+            in_library: lib.ensure_inside(&out).is_ok(),
+            name: out.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
+            path: out.to_string_lossy().to_string(),
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Windows file picker for PDFs.
+#[tauri::command]
+async fn pick_pdfs(app: AppHandle) -> Vec<String> {
+    use tauri_plugin_dialog::DialogExt;
+    app.dialog()
+        .file()
+        .add_filter("PDF", &["pdf"])
+        .set_title("เลือกไฟล์ PDF")
+        .blocking_pick_files()
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|f| f.into_path().ok())
+        .map(|p| p.to_string_lossy().to_string())
+        .collect()
+}
+
 #[derive(Serialize)]
 struct UpdateInfo {
     version: String,
@@ -297,6 +383,7 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--hidden"]),
@@ -383,7 +470,11 @@ fn main() {
             conversion_targets,
             convert_files,
             check_update,
-            install_update
+            install_update,
+            pdf_open,
+            pdf_thumb,
+            pdf_save,
+            pick_pdfs
         ])
         .run(tauri::generate_context!())
         .expect("error while running YeetFlip");

@@ -24,6 +24,13 @@
       <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
       <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></symbol>
       <symbol id="i-select" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 12.2l2.8 2.8L16.5 9.5"/></symbol>
+      <symbol id="i-rotl" viewBox="0 0 24 24"><path d="M4.5 9.5A8 8 0 1 1 4 14"/><path d="M4 4.5v5h5"/></symbol>
+      <symbol id="i-rotr" viewBox="0 0 24 24"><path d="M19.5 9.5A8 8 0 1 0 20 14"/><path d="M20 4.5v5h-5"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M10 7V4.5h4V7M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14.5L4.5 10 9 5.5"/><path d="M4.5 10H14a5.5 5.5 0 0 1 0 11h-3"/></symbol>
+      <symbol id="i-extract" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6z"/><path d="M12 11v7M9 15l3 3 3-3"/></symbol>
+      <symbol id="i-pages" viewBox="0 0 24 24"><rect x="7" y="3" width="12" height="15" rx="2"/><path d="M5 7v12a2 2 0 0 0 2 2h9"/></symbol>
     </defs>
   </svg>
 
@@ -59,9 +66,12 @@
     <button class="sb pri" id="selConvert"><svg><use href="#i-wheel"/></svg>แปลง</button>
     <button class="sb" id="selCopy"><svg><use href="#i-copy"/></svg>คัดลอก</button>
     <label class="sb sel-move"><svg><use href="#i-move"/></svg>ย้ายไป<select id="selMove" aria-label="ย้ายไปหมวด"></select></label>
+    <button class="sb" id="selOrganize" hidden><svg><use href="#i-pages"/></svg>จัดการ PDF</button>
     <button class="sb" id="selReveal"><svg><use href="#i-folder"/></svg>Explorer</button>
     <button class="sb icon" id="selClear" aria-label="ยกเลิกการเลือก"><svg><use href="#i-close"/></svg></button>
   </div>
+
+  <div class="pdfbar" id="pdfbar" hidden role="toolbar" aria-label="จัดการหน้า PDF"></div>
 
   <section class="viewer" id="viewer" hidden aria-label="ดูไฟล์">
     <div class="v-stage" id="vStage"></div>
@@ -71,6 +81,7 @@
       <div class="v-actions">
         <button class="btn pri" id="vConvert"><svg><use href="#i-wheel"/></svg>แปลงไฟล์</button>
         <button class="btn" id="vCopy"><svg><use href="#i-copy"/></svg>คัดลอกรูป</button>
+        <button class="btn" id="vOrganize" hidden><svg><use href="#i-pages"/></svg>จัดหน้า PDF</button>
         <button class="btn" id="vReveal"><svg><use href="#i-folder"/></svg>แสดงใน Explorer</button>
       </div>
       <label class="field" for="vMove">หมวดหมู่</label>
