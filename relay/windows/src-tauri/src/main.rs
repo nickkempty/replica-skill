@@ -227,11 +227,16 @@ fn reveal(state: State<AppState>, path: Option<String>) -> Result<(), String> {
     };
     #[cfg(target_os = "windows")]
     {
-        let mut cmd = std::process::Command::new("explorer");
+        // Explorer parses its own command line: "/select," must be followed by the quoted
+        // path in the same argument. Rust's normal quoting would wrap the whole thing and
+        // Explorer would silently open Documents instead (any name with a space).
+        use std::os::windows::process::CommandExt;
+        let win = target.replace('/', "\\");
+        let mut cmd = std::process::Command::new("explorer.exe");
         if path.is_some() {
-            cmd.arg(format!("/select,{target}"));
+            cmd.raw_arg(format!("/select,\"{win}\""));
         } else {
-            cmd.arg(&target);
+            cmd.raw_arg(format!("\"{win}\""));
         }
         cmd.spawn().map_err(|e| e.to_string())?;
     }
@@ -244,6 +249,21 @@ fn reveal(state: State<AppState>, path: Option<String>) -> Result<(), String> {
         };
         std::process::Command::new("xdg-open").arg(dir).spawn().map_err(|e| e.to_string())?;
     }
+    Ok(())
+}
+
+/// Opens a file in its default program (Photos, Media Player, a PDF reader…).
+#[tauri::command]
+fn open_file(state: State<AppState>, path: String) -> Result<(), String> {
+    state.allowed(&path)?;
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        let win = path.replace('/', "\\");
+        std::process::Command::new("explorer.exe").raw_arg(format!("\"{win}\"")).spawn().map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(target_os = "windows"))]
+    std::process::Command::new("xdg-open").arg(&path).spawn().map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -338,6 +358,11 @@ struct UpdateInfo {
     version: String,
     current: String,
     notes: Option<String>,
+}
+
+#[tauri::command]
+fn app_version(app: AppHandle) -> String {
+    app.package_info().version.to_string()
 }
 
 /// Asks GitHub Releases whether a newer, correctly signed Relay exists.
@@ -467,8 +492,10 @@ fn main() {
             move_photo,
             copy_image,
             reveal,
+            open_file,
             conversion_targets,
             convert_files,
+            app_version,
             check_update,
             install_update,
             pdf_open,

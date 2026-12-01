@@ -5,6 +5,11 @@
     ],
     "resources": {
       "binaries/pdfium.dll": "pdfium.dll"
+    },
+    "windows": {
+      "nsis": {
+        "installerHooks": "./installer-hooks.nsh"
+      }
     }
   }
 }

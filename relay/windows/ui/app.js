@@ -290,14 +290,30 @@ $('#vMove').onchange = async (e) => {
 
 // ---------- toasts ----------
 
-function toast(title, text, img) {
+function toast(title, text, img, actions = []) {
   const t = document.createElement('div');
-  t.className = 'toast';
-  t.innerHTML = `${img ? `<img src="${img}" alt="">` : `<span class="tick">${icon('check')}</span>`}<div><b>${esc(title)}</b>${text ? `<span>${esc(text)}</span>` : ''}</div>`;
-  t.onclick = () => t.remove();
+  t.className = 'toast' + (actions.length ? ' has-actions' : '');
+  t.innerHTML = `${img ? `<img src="${img}" alt="">` : `<span class="tick">${icon('check')}</span>`}<div class="toast-t"><b>${esc(title)}</b>${text ? `<span>${esc(text)}</span>` : ''}${
+    actions.length ? `<div class="toast-a">${actions.map((a, i) => `<button class="${i === 0 ? 'pri' : ''}" data-i="${i}">${esc(a.label)}</button>`).join('')}</div>` : ''
+  }</div>`;
+  t.onclick = (e) => {
+    const b = e.target.closest('[data-i]');
+    if (b) actions[+b.dataset.i].run();
+    t.remove();
+  };
   $('#toasts').prepend(t);
-  setTimeout(() => t.remove(), 4500);
+  setTimeout(() => t.remove(), actions.length ? 12000 : 4500);
   return t;
+}
+
+const folderOf = (p) => String(p).replace(/[\\/][^\\/]*$/, '');
+const shortFolder = (p) => folderOf(p).split(/[\\/]/).slice(-2).join('\\');
+/** Toast for a file Relay just wrote: open it, or show it in Explorer. */
+function fileToast(title, path, detail) {
+  return toast(title, `${detail ? detail + ' · ' : ''}อยู่ในโฟลเดอร์ ${shortFolder(path)}`, null, [
+    { label: 'เปิดไฟล์', run: () => invoke('open_file', { path }).catch((e) => toast('เปิดไม่ได้', String(e))) },
+    { label: 'แสดงในโฟลเดอร์', run: () => invoke('reveal', { path }).catch((e) => toast('เปิดโฟลเดอร์ไม่ได้', String(e))) },
+  ]);
 }
 
 // ---------- pairing + status ----------
@@ -578,8 +594,7 @@ listen('convert', (e) => {
     } else {
       doneList.unshift(j);
       const many = j.outputs.length > 1;
-      const t = toast(many ? `แปลงเสร็จ ${j.outputs.length} ไฟล์` : 'แปลงเสร็จแล้ว', `${many ? j.name + ' → ' + extOf(j.output_name) + ' ทีละหน้า' : j.output_name} · คลิกเพื่อดูไฟล์`);
-      t.onclick = () => { t.remove(); invoke('reveal', { path: j.output }); };
+      fileToast(many ? `แปลงเสร็จ ${j.outputs.length} ไฟล์` : 'แปลงเสร็จแล้ว', j.output, many ? `${j.name} → ${extOf(j.output_name)} หน้าละไฟล์` : j.output_name);
       if (j.in_library) invoke('list_photos').then((p) => { photos = p; render(); });
     }
   }
@@ -617,7 +632,8 @@ function renderConvert() {
     <div class="done">
       <h3>ไฟล์ที่แปลงแล้ว</h3>
       ${doneList.length
-        ? `<div class="chips">${doneList.map((j, i) => `<button class="chip" data-d="${i}" title="แสดงใน Explorer">${badge(j.output_name)}<span>${esc(j.outputs.length > 1 ? `${j.name} (${j.outputs.length} หน้า)` : j.output_name)}</span></button>`).join('')}</div>`
+        ? `<div class="chips">${doneList.map((j, i) => `<button class="chip" data-d="${i}" title="${esc(j.output)}">${badge(j.output_name)}<span>${esc(j.outputs.length > 1 ? `${j.name} (${j.outputs.length} หน้า)` : j.output_name)}</span><small>${esc(shortFolder(j.output))}</small></button>`).join('')}</div>
+           <p class="muted small">คลิกเพื่อแสดงไฟล์ในโฟลเดอร์ ไฟล์ที่แปลงจะอยู่ในโฟลเดอร์เดียวกับไฟล์ต้นฉบับ</p>`
         : '<p class="muted">ไฟล์ที่แปลงเสร็จจะแสดงตรงนี้</p>'}
     </div>`;
 }
@@ -651,17 +667,25 @@ function renderUpdate(state, extra = {}) {
   }
 }
 
-async function checkUpdate() {
+async function checkUpdate(manual = false) {
+  const btn = $('#checkUpd');
+  if (manual) { btn.disabled = true; btn.textContent = 'กำลังตรวจ…'; }
   try {
     const u = await invoke('check_update');
-    if (u && (!pendingUpdate || pendingUpdate.version !== u.version)) {
-      pendingUpdate = u;
+    if (u) {
+      if (!pendingUpdate || pendingUpdate.version !== u.version) pendingUpdate = u;
       renderUpdate('ready');
+    } else if (manual) {
+      toast('เป็นเวอร์ชันล่าสุดแล้ว', `YeetFlip ${$('#ver').dataset.v || ''}`);
     }
-  } catch {
-    // offline or no release yet: try again later, quietly
+  } catch (e) {
+    // automatic checks stay quiet when offline; a manual check says what went wrong
+    if (manual) toast('ตรวจหาอัปเดตไม่ได้', `${e} · ตรวจว่าเครื่องนี้เปิดเว็บ github.com ได้`);
+  } finally {
+    if (manual) { btn.disabled = false; btn.textContent = 'ตรวจหาอัปเดต'; }
   }
 }
+$('#checkUpd').onclick = () => checkUpdate(true);
 
 async function installUpdate() {
   renderUpdate('downloading', {});
@@ -685,6 +709,7 @@ listen('update-progress', (e) => {
   photos = await invoke('list_photos');
   render();
   refreshStatus();
+  invoke('app_version').then((v) => { $('#ver').textContent = `YeetFlip ${v}`; $('#ver').dataset.v = v; }).catch(() => {});
   if (!photos.length) showPairing();
   setTimeout(checkUpdate, 4000);
   setInterval(checkUpdate, 6 * 60 * 60 * 1000);
@@ -773,8 +798,7 @@ async function savePdf(pages, label) {
       sources: used.map((f) => org.sources[f].path),
       pages: pages.map((p) => ({ file: remap.get(p.file), page: p.page, rotate: p.rotate })),
     });
-    const t = toast(label, `${out.name} · ${pages.length} หน้า · คลิกเพื่อดูไฟล์`);
-    t.onclick = () => { t.remove(); invoke('reveal', { path: out.path }); };
+    fileToast(label, out.path, `${out.name} · ${pages.length} หน้า`);
     if (out.in_library) invoke('list_photos').then((p) => { photos = p; renderNav(); });
     doneList.unshift({ name: out.name, output: out.path, output_name: out.name, outputs: [out.path] });
   } catch (e) {

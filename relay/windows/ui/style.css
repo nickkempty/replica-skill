@@ -91,6 +91,10 @@ h1, h2, h3 { margin: 0; letter-spacing: -.022em; text-wrap: balance; }
 .device-t { display: grid; min-width: 0; }
 .device-t b { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .device-t small { font-size: 12px; color: var(--muted); }
+.ver { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 6px 0 8px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ver button { border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 12px; padding: 4px 6px; border-radius: 8px; }
+.ver button:hover { background: var(--fill); }
+.ver button:disabled { color: var(--muted); }
 
 /* ---------- main ---------- */
 .main { overflow: auto; min-width: 0; padding: 0 32px 120px; scroll-padding-top: 120px; }
@@ -237,7 +241,8 @@ body.dropping .main { box-shadow: inset 0 0 0 3px #8a72ee; }
 .muted { color: var(--muted); margin: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { border: 0; background: var(--surface); border-radius: 14px; padding: 6px 12px 6px 6px; display: inline-flex; gap: 8px; align-items: center; max-width: 300px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
-.chip span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip small { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
 .chip:hover { background: var(--fill); }
 .fmt { color: #fff; font-size: 10px; font-weight: 700; letter-spacing: .04em; padding: 3px 7px; border-radius: 7px; flex: none; }
 
@@ -253,6 +258,12 @@ body.dropping .main { box-shadow: inset 0 0 0 3px #8a72ee; }
 .toast img, .toast .tick { width: 42px; height: 42px; border-radius: 10px; object-fit: cover; flex: none; }
 .toast .tick { display: grid; place-items: center; background: var(--grad); color: #fff; }
 .toast b { display: block; font-size: 13px; font-weight: 600; }
+.toast-t { min-width: 0; }
+.toast.has-actions { align-items: flex-start; cursor: default; }
+.toast-a { display: flex; gap: 6px; margin-top: 8px; }
+.toast-a button { border: 0; border-radius: 10px; padding: 6px 12px; font-weight: 600; font-size: 12.5px; background: var(--fill); color: var(--accent); cursor: pointer; }
+.toast-a button.pri { background: var(--grad); color: #fff; }
+.toast-a button:hover { filter: brightness(1.06); }
 .toast span { font-size: 12px; color: var(--muted); }
 
 

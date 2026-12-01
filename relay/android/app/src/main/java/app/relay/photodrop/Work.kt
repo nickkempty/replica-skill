@@ -43,6 +43,7 @@ object Jobs {
     const val P_DONE = "done"
     const val P_TOTAL = "total"
     const val OUT_SAVED = "saved"
+    const val OUT_URIS = "outUris"
 
     private fun data(uris: List<Uri>, vararg extra: Pair<String, String>) =
         workDataOf(KEY_URIS to uris.map { it.toString() }.toTypedArray(), *extra)
@@ -153,6 +154,7 @@ class ConvertWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
         val pc = prefs.pc(inputData.getString(Jobs.KEY_PC))
         val dir = File(ctx.cacheDir, "convert").apply { mkdirs() }
         var saved = 0
+        val savedUris = ArrayList<Uri>()
         var label = targetId.uppercase()
         var host: String? = null
         val client = pc?.let { PcClient(prefs, it) }
@@ -177,7 +179,7 @@ class ConvertWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
                 }
                 withContext(Dispatchers.IO) {
                     for (o in outputs) {
-                        Media.saveToDevice(ctx, o.file, o.name)
+                        savedUris += Media.saveToDevice(ctx, o.file, o.name)
                         o.file.delete()
                         saved++
                     }
@@ -187,9 +189,11 @@ class ConvertWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
                 Notifier.failed(ctx, id, "ไฟล์ที่เลือกแปลงเป็น $label ไม่ได้")
                 return Result.failure()
             }
-            Notifier.done(ctx, id, "แปลงเสร็จ $saved ไฟล์", "บันทึกในโฟลเดอร์ YeetFlip ของรูปภาพ วิดีโอ เพลง หรือดาวน์โหลด")
+            Notifier.converted(ctx, id, savedUris)
             cleanup(uris)
-            return Result.success(workDataOf(Jobs.OUT_SAVED to saved))
+            return Result.success(
+                workDataOf(Jobs.OUT_SAVED to saved, Jobs.OUT_URIS to savedUris.take(60).map { it.toString() }.toTypedArray())
+            )
         } catch (e: CancellationException) {
             Notifier.clear(ctx, id)
             throw e
@@ -291,12 +295,71 @@ object Notifier {
         post(ctx, workId, builder(ctx).setContentTitle(title).setContentText(text).setAutoCancel(true).setTimeoutAfter(10000))
     }
 
+    /** "แปลงเสร็จ": tap opens the file, with a Share button and where it was saved. */
+    fun converted(ctx: Context, workId: UUID, uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        val first = uris.first()
+        val open = android.app.PendingIntent.getActivity(
+            ctx, workId.hashCode(), Results.viewIntent(ctx, first),
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val share = android.app.PendingIntent.getActivity(
+            ctx, workId.hashCode() + 1, Results.shareIntent(ctx, uris),
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val text = "${Results.folderOf(ctx, first)} · แตะเพื่อเปิด"
+        post(
+            ctx, workId, builder(ctx)
+                .setContentTitle(if (uris.size == 1) "แปลงเสร็จแล้ว" else "แปลงเสร็จ ${uris.size} ไฟล์")
+                .setContentText(text)
+                .setContentIntent(open)
+                .addAction(0, "แชร์", share)
+                .setAutoCancel(true)
+        )
+    }
+
     fun failed(ctx: Context, workId: UUID, msg: String) {
         post(ctx, workId, builder(ctx).setContentTitle("ไม่สำเร็จ").setContentText(msg).setStyle(NotificationCompat.BigTextStyle().bigText(msg)).setAutoCancel(true))
     }
 
     fun clear(ctx: Context, workId: UUID) {
         NotificationManagerCompat.from(ctx).cancel(workId.hashCode())
+    }
+}
+
+/** Opening, sharing and describing converted files. */
+object Results {
+    private fun mime(ctx: Context, uri: Uri) = ctx.contentResolver.getType(uri) ?: "*/*"
+
+    fun viewIntent(ctx: Context, uri: Uri): Intent =
+        Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime(ctx, uri))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    fun shareIntent(ctx: Context, uris: List<Uri>): Intent {
+        val send = if (uris.size == 1) {
+            Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0]).setType(mime(ctx, uris[0]))
+        } else {
+            Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris)).setType("*/*")
+        }
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        return Intent.createChooser(send, "แชร์ไฟล์ที่แปลงแล้ว").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    /** Where the file landed, in the words the Gallery / My Files app uses. */
+    fun folderOf(ctx: Context, uri: Uri): String {
+        val m = mime(ctx, uri)
+        return when {
+            m.startsWith("image/") -> "อัลบั้ม YeetFlip ในแกลเลอรี"
+            m.startsWith("video/") -> "อัลบั้ม YeetFlip ในแกลเลอรี (Movies/YeetFlip)"
+            m.startsWith("audio/") -> "My Files › Music › YeetFlip"
+            else -> "My Files › Download › YeetFlip"
+        }
+    }
+
+    fun open(ctx: Context, uri: Uri): Boolean = try {
+        ctx.startActivity(viewIntent(ctx, uri)); true
+    } catch (_: android.content.ActivityNotFoundException) {
+        false
     }
 }
 

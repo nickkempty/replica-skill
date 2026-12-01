@@ -277,6 +277,7 @@ fun HomeScreen(
     // the job the bar follows (send or convert)
     var job by remember { mutableStateOf<UUID?>(null) }
     var jobLabel by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<Uri>>(emptyList()) } // last conversion's files
     val flow = remember(job) { job?.let { wm.getWorkInfoByIdFlow(it) } ?: flowOf(null) }
     val info by flow.collectAsState(initial = null)
     val running = info?.state == WorkInfo.State.RUNNING || info?.state == WorkInfo.State.ENQUEUED
@@ -289,7 +290,10 @@ fun HomeScreen(
         }
         if (msg != null) {
             Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
-            if (info?.state == WorkInfo.State.SUCCEEDED) reload++
+            if (info?.state == WorkInfo.State.SUCCEEDED) {
+                reload++
+                results = info?.outputData?.getStringArray(Jobs.OUT_URIS)?.map(Uri::parse).orEmpty()
+            }
             job = null
         }
     }
@@ -404,6 +408,42 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxWidth().clip(CircleShape),
                         )
                         TextButton(onClick = { job?.let { wm.cancelWorkById(it) } }, modifier = Modifier.align(Alignment.End)) { Text("ยกเลิก") }
+                    }
+                    results.isNotEmpty() && selected.isEmpty() -> {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    if (results.size == 1) "แปลงเสร็จแล้ว" else "แปลงเสร็จ ${results.size} ไฟล์",
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    "บันทึกที่ ${Results.folderOf(ctx, results.first())}",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            TextButton(onClick = { results = emptyList() }) { Text("ปิด") }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            GradientButton("เปิด", onClick = {
+                                if (!Results.open(ctx, results.first())) Toast.makeText(ctx, "ไม่มีแอปที่เปิดไฟล์ชนิดนี้ได้", Toast.LENGTH_SHORT).show()
+                            }, modifier = Modifier.weight(1f).height(48.dp))
+                            Button(
+                                onClick = { ctx.startActivity(Results.shareIntent(ctx, results)) },
+                                modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
+                            ) { Text("แชร์", fontWeight = FontWeight.SemiBold) }
+                            Button(
+                                onClick = {
+                                    val pc = target ?: return@Button
+                                    job = Jobs.send(ctx, results, category, pc.id)
+                                    jobLabel = "ส่ง ${results.size} ไฟล์ไป ${pc.name}"
+                                    results = emptyList()
+                                },
+                                enabled = target != null,
+                                modifier = Modifier.weight(1.3f).height(48.dp), shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.primary),
+                            ) { Text("ส่งไป PC", fontWeight = FontWeight.SemiBold, maxLines = 1) }
+                        }
                     }
                     selected.isEmpty() -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
