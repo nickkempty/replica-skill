@@ -322,7 +322,8 @@ async function showPairing() {
   const p = await invoke('pairing');
   $('#qr').innerHTML = p.svg;
   $('#pairMeta').innerHTML = `<dt>PC</dt><dd>${esc(p.pc_name)}</dd><dt>ที่อยู่</dt><dd>${esc(p.hosts.join(', ') || '-')}</dd><dt>พอร์ต</dt><dd>${p.port}</dd>`;
-  const warn = p.server_error || (!p.has_tailscale ? 'ยังไม่พบ Tailscale บนเครื่องนี้ ตอนนี้ส่งได้เฉพาะ Wi‑Fi เดียวกัน ติดตั้งและล็อกอิน Tailscale แล้วเปิดหน้านี้ใหม่' : '');
+  const warn = p.server_error || '';
+  renderAnywhere();
   $('#pairWarn').hidden = !warn;
   $('#pairWarn').textContent = warn;
   $('#copyLink').onclick = async () => {
@@ -338,10 +339,61 @@ async function showPairing() {
 
 async function refreshStatus() {
   const p = await invoke('pairing');
+  const n = await invoke('network_status').catch(() => null);
+  const anywhere = n && n.tailscale_ip && n.firewall_rule;
   $('#pcName').textContent = p.pc_name;
-  $('#pairBtn').classList.toggle('err', !!p.server_error || !p.has_tailscale);
-  $('#status').textContent = p.server_error ? 'ไม่ได้รับไฟล์: พอร์ตถูกใช้' : p.has_tailscale ? 'พร้อมรับไฟล์จากทุกที่' : 'รับได้เฉพาะ Wi‑Fi เดียวกัน';
+  $('#pairBtn').classList.toggle('err', !!p.server_error || !anywhere);
+  $('#status').textContent = p.server_error
+    ? 'ไม่ได้รับไฟล์: พอร์ตถูกใช้'
+    : anywhere
+    ? 'พร้อมรับไฟล์จากทุกที่'
+    : 'เฉพาะ Wi‑Fi เดียวกัน · กดเพื่อตั้งค่า';
 }
+
+// "Connect from anywhere" checklist: Tailscale on this PC, the firewall, then the phone.
+async function renderAnywhere() {
+  const box = $('#anywhere');
+  const n = await invoke('network_status').catch(() => null);
+  if (!n) { box.innerHTML = ''; return; }
+  const row = (state, title, text, action = '') =>
+    `<div class="aw-row ${state}"><span class="aw-dot">${state === 'ok' ? icon('check') : state === 'warn' ? '!' : '•'}</span><div><b>${title}</b><p>${text}</p>${action}</div></div>`;
+  const ts = n.tailscale_ip
+    ? row('ok', 'Tailscale บน PC เชื่อมต่อแล้ว', `ที่อยู่ ${esc(n.tailscale_ip)}`)
+    : n.tailscale_installed
+    ? row('warn', 'Tailscale บน PC ยังไม่ได้ล็อกอิน', 'คลิกไอคอน Tailscale ข้างนาฬิกา แล้วกด Log in ด้วยบัญชีเดียวกับโทรศัพท์')
+    : row('warn', 'ยังไม่ได้ติดตั้ง Tailscale บน PC', 'ฟรี ใช้เวลาไม่ถึง 2 นาที ติดตั้งแล้วล็อกอินด้วยบัญชีเดียวกับโทรศัพท์',
+        `<button class="btn" data-aw="download">ดาวน์โหลด Tailscale</button>`);
+  const fw = n.firewall_rule
+    ? row('ok', 'Firewall อนุญาตแล้ว', 'รับไฟล์ผ่าน Tailscale และ Wi‑Fi ได้ทุกเครือข่าย')
+    : row('warn', 'Firewall ยังไม่อนุญาตทุกเครือข่าย', 'Windows มักบล็อกเครือข่าย Tailscale กดปุ่มนี้แล้วกด “ใช่” ที่หน้าต่างขอสิทธิ์',
+        `<button class="btn pri" data-aw="firewall">อนุญาตใน Firewall</button>`);
+  const phone = row(n.tailscale_ip && n.firewall_rule ? 'next' : 'todo', 'บนโทรศัพท์',
+    'ติดตั้ง Tailscale ล็อกอินบัญชีเดียวกัน เปิดให้ขึ้น Connected แล้วสแกน QR นี้อีกครั้ง จากนั้นใน YeetFlip บนโทรศัพท์ไปที่ ตั้งค่า › ทดสอบการเชื่อมต่อ');
+  box.innerHTML = `<h3>ส่งได้จากทุกที่ (ไม่ต้องใช้ Wi‑Fi เดียวกัน)</h3>${ts}${fw}${phone}
+    <button class="later" data-aw="recheck">ตรวจอีกครั้ง</button>`;
+}
+
+$('#anywhere').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-aw]');
+  if (!b) return;
+  if (b.dataset.aw === 'download') invoke('open_url', { url: 'https://tailscale.com/download/windows' }).catch((err) => toast('เปิดไม่ได้', String(err)));
+  if (b.dataset.aw === 'firewall') {
+    b.disabled = true;
+    b.textContent = 'รอการอนุญาต…';
+    try {
+      const ok = await invoke('allow_firewall');
+      toast(ok ? 'อนุญาตใน Firewall แล้ว' : 'ยังไม่ได้อนุญาต', ok ? 'รับไฟล์ได้ทุกเครือข่าย' : 'ลองอีกครั้งแล้วกด “ใช่”');
+    } catch (err) {
+      toast('ยังไม่ได้อนุญาต', String(err));
+    }
+  }
+  if (b.dataset.aw === 'recheck' || b.dataset.aw === 'firewall') {
+    const p = await invoke('pairing');
+    $('#qr').innerHTML = p.svg; // the QR now carries the Tailscale address too
+    renderAnywhere();
+    refreshStatus();
+  }
+});
 
 $('#pairBtn').onclick = showPairing;
 $('#pairDone').onclick = () => { $('#pair').hidden = true; refreshStatus(); };

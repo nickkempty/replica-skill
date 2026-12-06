@@ -571,6 +571,9 @@ private fun SettingsSheet(
 ) {
     val ctx = LocalContext.current
     var auto by remember { mutableStateOf(prefs.autoScreenshots) }
+    val scope = rememberCoroutineScope()
+    var diagFor by remember { mutableStateOf<String?>(null) }
+    var diag by remember { mutableStateOf<Diagnosis?>(null) }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.background) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 32.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("ตั้งค่า", style = MaterialTheme.typography.headlineMedium)
@@ -591,6 +594,16 @@ private fun SettingsSheet(
                                 Text("$st · $ts", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             TextButton(onClick = {
+                                diagFor = pc.id
+                                diag = null
+                                scope.launch {
+                                    val phoneIp = withContext(Dispatchers.IO) { phoneTailscaleIp() }
+                                    val checks = withContext(Dispatchers.IO) { PcClient(prefs, pc).checkAll() }
+                                    diag = diagnose(checks, phoneIp)
+                                    onChanged()
+                                }
+                            }) { Text("ทดสอบ") }
+                            TextButton(onClick = {
                                 prefs.remove(pc.id)
                                 ShareShortcut.sync(ctx, prefs)
                                 onChanged()
@@ -599,6 +612,42 @@ private fun SettingsSheet(
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     TextButton(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("+ เพิ่ม PC", fontSize = 16.sp) }
+                }
+            }
+            if (diagFor != null) {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val d = diag
+                        val name = pcs.firstOrNull { it.id == diagFor }?.name ?: "PC"
+                        if (d == null) {
+                            Text("กำลังทดสอบการเชื่อมต่อกับ $name…", style = MaterialTheme.typography.titleMedium)
+                            LinearProgressIndicator(Modifier.fillMaxWidth().clip(CircleShape))
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    Modifier.size(26.dp).clip(CircleShape).background(if (d.anywhere) Green else Orange),
+                                    contentAlignment = Alignment.Center,
+                                ) { Text(if (d.anywhere) "✓" else "!", color = Color.White, fontWeight = FontWeight.Bold) }
+                                Spacer(Modifier.size(10.dp))
+                                Text(d.title, style = MaterialTheme.typography.titleMedium)
+                            }
+                            Text(d.advice, style = MaterialTheme.typography.bodyMedium)
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Text(
+                                "Tailscale บนโทรศัพท์: " + (d.phoneIp?.let { "เปิดอยู่ ($it)" } ?: "ไม่ได้เปิด"),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            d.checks.forEach { c ->
+                                Text(
+                                    (if (c.ok) "✓ " else "✗ ") + c.host + (if (c.tailscale) " (Tailscale)" else " (Wi‑Fi)") +
+                                        if (c.ok) " · ${c.ms} ms" else " · ติดต่อไม่ได้",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (c.ok) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            TextButton(onClick = { diagFor = null }, modifier = Modifier.align(Alignment.End)) { Text("ปิด") }
+                        }
+                    }
                 }
             }
             if (pcs.any { pc -> pc.hosts.none { isTailscale(it) } }) {

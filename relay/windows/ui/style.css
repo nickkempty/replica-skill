@@ -186,7 +186,7 @@ body.selecting .tile .chk, .tile:hover .chk { opacity: 1; }
 
 /* ---------- pairing sheet ---------- */
 .sheet-bg { position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, .32); display: grid; place-items: center; animation: fade .18s; }
-.sheet { background: var(--surface); border-radius: 28px; box-shadow: var(--shadow); padding: 30px; display: grid; grid-template-columns: 250px 1fr; gap: 30px; max-width: 780px; margin: 20px; animation: rise .3s cubic-bezier(.2, .9, .3, 1.1); }
+.sheet { background: var(--surface); border-radius: 28px; box-shadow: var(--shadow); padding: 30px; display: grid; grid-template-columns: 250px 1fr; gap: 30px; max-width: 820px; max-height: calc(100vh - 40px); overflow: auto; margin: 20px; animation: rise .3s cubic-bezier(.2, .9, .3, 1.1); }
 .qr-wrap { display: grid; gap: 16px; justify-items: center; align-self: start; }
 .sheet-mark { width: 120px; height: auto; }
 .qr { background: #fff; border-radius: 20px; padding: 12px; box-shadow: 0 0 0 1px var(--line); width: 100%; }
@@ -339,6 +339,21 @@ body.reordering, body.reordering * { cursor: grabbing !important; }
 .ex-actions { justify-content: flex-end; margin-top: 8px; }
 .ex-bar { height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; position: relative; margin: 6px 0; }
 .ex-bar i { position: absolute; inset: 0; width: calc(var(--p) * 100%); background: var(--grad); border-radius: 4px; transition: width .2s; }
+
+/* connect from anywhere */
+.anywhere { display: grid; gap: 8px; background: var(--grad-soft); border-radius: 18px; padding: 14px; }
+.anywhere:empty { display: none; }
+.anywhere h3 { font-size: 14px; font-weight: 650; margin-bottom: 2px; }
+.aw-row { display: flex; gap: 10px; align-items: flex-start; background: var(--surface); border-radius: 14px; padding: 10px 12px; }
+.aw-row b { font-size: 13px; font-weight: 600; }
+.aw-row p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.aw-row .btn { margin-top: 8px; padding: 7px 12px; font-size: 13px; }
+.aw-dot { width: 22px; height: 22px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff; background: var(--muted); margin-top: 1px; }
+.aw-dot svg { width: 13px; height: 13px; stroke-width: 2.6; }
+.aw-row.ok .aw-dot { background: var(--green); }
+.aw-row.warn .aw-dot { background: var(--orange); }
+.aw-row.next .aw-dot { background: var(--grad); }
+.anywhere .later { border: 0; background: none; color: var(--accent); font-size: 12.5px; font-weight: 600; justify-self: end; padding: 2px 4px; }
 
 @keyframes fade { from { opacity: 0; } }
 @keyframes rise { from { transform: translate(var(--tx, 0), 14px); opacity: 0; } }

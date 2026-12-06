@@ -252,6 +252,101 @@ fn reveal(state: State<AppState>, path: Option<String>) -> Result<(), String> {
     Ok(())
 }
 
+// ---------- reaching this PC from anywhere (Tailscale) ----------
+
+#[derive(Serialize)]
+struct NetStatus {
+    /// This PC's Tailscale address, when Tailscale is signed in and connected.
+    tailscale_ip: Option<String>,
+    /// Tailscale is installed, even if not signed in.
+    tailscale_installed: bool,
+    /// Our inbound firewall rule exists (covers Tailscale, which Windows may treat as Public).
+    firewall_rule: bool,
+    port: u16,
+}
+
+#[allow(dead_code)]
+const FW_RULE: &str = "YeetFlip";
+
+#[cfg(target_os = "windows")]
+fn hidden(cmd: &mut std::process::Command) -> &mut std::process::Command {
+    use std::os::windows::process::CommandExt;
+    cmd.creation_flags(0x0800_0000)
+}
+
+fn firewall_rule_exists() -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        let mut cmd = std::process::Command::new("netsh");
+        cmd.args(["advfirewall", "firewall", "show", "rule", &format!("name={FW_RULE}")]);
+        return hidden(&mut cmd).output().map(|o| o.status.success()).unwrap_or(false);
+    }
+    #[allow(unreachable_code)]
+    false
+}
+
+fn tailscale_installed() -> bool {
+    let roots = ["ProgramFiles", "ProgramW6432", "ProgramFiles(x86)"];
+    roots.iter().filter_map(|k| std::env::var_os(k)).any(|r| {
+        let d = PathBuf::from(r).join("Tailscale");
+        d.join("tailscale.exe").exists() || d.join("tailscale-ipn.exe").exists()
+    })
+}
+
+#[tauri::command]
+fn network_status(state: State<AppState>) -> NetStatus {
+    let ip = relay_core::candidate_hosts().into_iter().find(|h| h.parse().map(relay_core::is_tailscale).unwrap_or(false));
+    NetStatus {
+        tailscale_installed: ip.is_some() || tailscale_installed(),
+        tailscale_ip: ip,
+        firewall_rule: firewall_rule_exists(),
+        port: state.cfg.port,
+    }
+}
+
+/// Adds an inbound rule for YeetFlip's port on every network type. Windows asks for
+/// administrator permission (UAC); returns whether the rule exists afterwards.
+#[tauri::command]
+async fn allow_firewall(state: State<'_, AppState>) -> Result<bool, String> {
+    let port = state.cfg.port;
+    tauri::async_runtime::spawn_blocking(move || {
+        #[cfg(target_os = "windows")]
+        {
+            let args = format!(
+                "'advfirewall','firewall','add','rule','name={FW_RULE}','dir=in','action=allow','protocol=TCP','localport={port}','profile=any','enable=yes'"
+            );
+            let ps = format!("Start-Process -FilePath netsh -ArgumentList @({args}) -Verb RunAs -Wait -WindowStyle Hidden");
+            let mut cmd = std::process::Command::new("powershell");
+            cmd.args(["-NoProfile", "-NonInteractive", "-Command", &ps]);
+            let out = hidden(&mut cmd).output().map_err(|e| e.to_string())?;
+            if !out.status.success() && !firewall_rule_exists() {
+                return Err("ยังไม่ได้อนุญาต (อาจกด “ไม่” ที่หน้าต่างขอสิทธิ์ผู้ดูแล)".to_string());
+            }
+        }
+        let _ = port;
+        Ok(firewall_rule_exists())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Opens a Tailscale help or download page in the default browser.
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    let ok = ["https://tailscale.com/", "https://login.tailscale.com/"].iter().any(|p| url.starts_with(p));
+    if !ok || url.contains('"') {
+        return Err("ลิงก์นี้เปิดไม่ได้".into());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new("explorer.exe").raw_arg(format!("\"{url}\"")).spawn().map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(target_os = "windows"))]
+    std::process::Command::new("xdg-open").arg(&url).spawn().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 /// Opens a file in its default program (Photos, Media Player, a PDF reader…).
 #[tauri::command]
 fn open_file(state: State<AppState>, path: String) -> Result<(), String> {
@@ -534,6 +629,9 @@ fn main() {
             copy_image,
             reveal,
             open_file,
+            network_status,
+            allow_firewall,
+            open_url,
             conversion_targets,
             convert_files,
             app_version,

@@ -136,6 +136,51 @@ fun isTailscale(host: String): Boolean {
     return p.size == 4 && p[0] == 100 && p[1] in 64..127
 }
 
+/** This phone's Tailscale address while the Tailscale app is connected (its VPN is up). */
+fun phoneTailscaleIp(): String? = runCatching {
+    java.net.NetworkInterface.getNetworkInterfaces().toList()
+        .filter { it.isUp }
+        .flatMap { it.inetAddresses.toList() }
+        .filterIsInstance<java.net.Inet4Address>()
+        .mapNotNull { it.hostAddress }
+        .firstOrNull { isTailscale(it) }
+}.getOrNull()
+
+data class HostCheck(val host: String, val ok: Boolean, val ms: Long) {
+    val tailscale get() = isTailscale(host)
+}
+
+/** What the connection test found, in plain words. */
+data class Diagnosis(val ok: Boolean, val anywhere: Boolean, val title: String, val advice: String, val checks: List<HostCheck>, val phoneIp: String?)
+
+fun diagnose(checks: List<HostCheck>, phoneIp: String?): Diagnosis {
+    val ts = checks.filter { it.tailscale }
+    val lan = checks.filterNot { it.tailscale }
+    return when {
+        ts.any { it.ok } -> Diagnosis(true, true, "พร้อมส่งจากทุกที่", "เชื่อมต่อผ่าน Tailscale ได้ ใช้เน็ตมือถือหรือ Wi‑Fi ไหนก็ส่งได้", checks, phoneIp)
+        ts.isEmpty() -> Diagnosis(
+            lan.any { it.ok }, false, "ยังไม่มีที่อยู่ Tailscale ของ PC",
+            "ติดตั้งและล็อกอิน Tailscale บน PC ให้ครบตามรายการในหน้าจับคู่ของ YeetFlip บน PC แล้วสแกน QR ใหม่ (หรือต่อ Wi‑Fi เดียวกันหนึ่งครั้ง แอปจะจำที่อยู่ Tailscale ให้เอง)",
+            checks, phoneIp,
+        )
+        phoneIp == null -> Diagnosis(
+            lan.any { it.ok }, false, "Tailscale บนโทรศัพท์ยังไม่ได้เปิด",
+            "เปิดแอป Tailscale บนโทรศัพท์ ล็อกอินบัญชีเดียวกับ PC แล้วกดให้ขึ้น Connected จากนั้นกดทดสอบอีกครั้ง",
+            checks, phoneIp,
+        )
+        lan.any { it.ok } -> Diagnosis(
+            true, false, "Firewall บน PC บล็อกการเชื่อมต่อผ่าน Tailscale",
+            "บน PC เปิด YeetFlip › กดการ์ดอุปกรณ์มุมล่างซ้าย › กด “อนุญาตใน Firewall” แล้วกด “ใช่”",
+            checks, phoneIp,
+        )
+        else -> Diagnosis(
+            false, false, "ติดต่อ PC ไม่ได้",
+            "ตรวจว่า PC เปิดอยู่ YeetFlip ทำงานอยู่ (ไอคอนข้างนาฬิกา) และ Tailscale บน PC ขึ้น Connected ถ้ายังไม่ได้ ให้กด “อนุญาตใน Firewall” ในหน้าจับคู่บน PC",
+            checks, phoneIp,
+        )
+    }
+}
+
 /** File metadata the app needs before sending or converting. */
 data class Item(val uri: Uri, val name: String, val mime: String, val size: Long, val kind: Kind)
 
@@ -176,6 +221,21 @@ class PcClient(private val prefs: Prefs, private var pc: Pc) {
             }
         }
         return null
+    }
+
+    /** Tries every saved address on its own and times it. Blocking. */
+    fun checkAll(): List<HostCheck> = pc.hosts.map { host ->
+        val t0 = System.currentTimeMillis()
+        val ok = try {
+            val req = Request.Builder().url(url(host, "api/ping").build()).header("Authorization", "Bearer ${pc.token}").build()
+            http.newCall(req).execute().use { r ->
+                if (r.isSuccessful) runCatching { learn(JSONObject(r.body!!.string()), host) }
+                r.isSuccessful
+            }
+        } catch (_: IOException) {
+            false
+        }
+        HostCheck(host, ok, System.currentTimeMillis() - t0)
     }
 
     /** Keeps this PC's saved name and addresses current (Tailscale first). */
