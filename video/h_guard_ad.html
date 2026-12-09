@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>H-GUARD ad animation</title>
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0b1220;font-family:"Inter","Helvetica Neue","Liberation Sans","DejaVu Sans",Arial,sans-serif;color:#e8eef8}
+  #bg{position:absolute;inset:0;background:radial-gradient(1200px 700px at 70% 35%,#1b3560 0%,#0f1d36 45%,#0a111f 100%)}
+  #grain{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1px);background-size:4px 4px}
+  .scene{position:absolute;inset:0;opacity:0}
+  svg{position:absolute;inset:0;width:1920px;height:1080px}
+  .t{position:absolute;will-change:transform,opacity}
+  .kicker{font-size:30px;font-weight:800;letter-spacing:.18em;color:#38bdf8;text-transform:uppercase}
+  .h1{font-size:96px;font-weight:900;line-height:1.02;letter-spacing:-.02em}
+  .h2{font-size:64px;font-weight:850;line-height:1.08;letter-spacing:-.01em}
+  .body{font-size:34px;line-height:1.4;color:#b9c6da}
+  .accent{color:#38bdf8}
+  .warnc{color:#fb923c}
+  .pill{display:inline-block;padding:10px 22px;border-radius:999px;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.5);color:#bae6fd;font-size:28px;font-weight:700}
+  .card{position:relative !important;width:380px;height:300px;border-radius:28px;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.14);box-shadow:0 30px 60px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .card .ic{width:110px;height:110px;margin-bottom:22px}
+  .card b{font-size:36px}
+  .card span{font-size:24px;color:#9fb0c8;margin-top:8px}
+  .fine{font-size:22px;color:#7f8ea6;line-height:1.5}
+  .logo{font-size:150px;font-weight:950;letter-spacing:-.03em}
+  .logo i{font-style:normal;color:#38bdf8}
+  #bar{position:absolute;left:0;bottom:0;height:6px;background:linear-gradient(90deg,#38bdf8,#818cf8)}
+</style>
+</head>
+<body>
+<div id="bg"></div><div id="grain"></div>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="metalV" x1="0" x2="1"><stop offset="0" stop-color="#7f8a99"/><stop offset=".35" stop-color="#eef2f7"/><stop offset=".6" stop-color="#b9c2ce"/><stop offset="1" stop-color="#6b7584"/></linearGradient>
+    <linearGradient id="metalH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2f7"/><stop offset=".45" stop-color="#bfc7d2"/><stop offset="1" stop-color="#6b7584"/></linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6dce5"/><stop offset="1" stop-color="#7c8695"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fd3ff" stop-opacity=".35"/><stop offset=".5" stop-color="#5fb4e8" stop-opacity=".18"/><stop offset="1" stop-color="#8fd3ff" stop-opacity=".3"/></linearGradient>
+    <linearGradient id="rail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b6472"/><stop offset="1" stop-color="#262c36"/></linearGradient>
+    <linearGradient id="robot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfd8e6"/></linearGradient>
+    <linearGradient id="knob" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b4658"/><stop offset="1" stop-color="#111827"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#38bdf8" stop-opacity=".55"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#000" flood-opacity=".45"/></filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="2"/></filter>
+    <g id="robotShape">
+      <rect x="-90" y="-90" width="180" height="180" rx="38" fill="url(#robot)" stroke="#9fb3cc" stroke-width="3"/>
+      <rect x="-62" y="-62" width="124" height="124" rx="24" fill="none" stroke="#38bdf8" stroke-width="5" opacity=".85"/>
+      <circle r="18" fill="#0f172a"/><circle r="7" fill="#38bdf8"/>
+    </g>
+    <g id="starKnob">
+      <path d="M0 -40 L13 -14 L40 -10 L21 10 L27 38 L0 25 L-27 38 L-21 10 L-40 -10 L-13 -14 Z" fill="url(#knob)" stroke="#64748b" stroke-width="2"/>
+      <circle r="9" fill="url(#steel)"/>
+    </g>
+  </defs>
+</svg>
+
+<!-- S1 PROBLEM -->
+<div id="s1" class="scene">
+  <svg viewBox="0 0 1920 1080">
+    <g filter="url(#shadow)">
+      <rect x="880" y="230" width="900" height="44" rx="10" fill="url(#rail)"/>
+      <rect x="896" y="274" width="410" height="520" fill="url(#glass)" stroke="#9bd3f5" stroke-opacity=".5"/>
+      <rect x="1354" y="274" width="410" height="520" fill="url(#glass)" stroke="#9bd3f5" stroke-opacity=".5"/>
+      <rect x="880" y="794" width="900" height="44" fill="url(#rail)"/>
+    </g>
+    <line x1="930" y1="300" x2="1030" y2="400" stroke="#fff" stroke-opacity=".25" stroke-width="10"/>
+    <line x1="1390" y1="300" x2="1470" y2="380" stroke="#fff" stroke-opacity=".25" stroke-width="10"/>
+    <rect id="gapGlow" x="1306" y="274" width="48" height="520" fill="#ef4444" opacity="0"/>
+    <g id="r1"><use href="#robotShape"/></g>
+    <g id="leak" opacity="0">
+      <path d="M1330 520 q40 -30 80 0 M1330 560 q50 -30 100 0 M1330 600 q40 -30 80 0" stroke="#f87171" stroke-width="6" fill="none"/>
+      <text x="1330" y="470" text-anchor="middle" font-size="34" font-weight="900" fill="#f87171">AIR LEAK</text>
+    </g>
+  </svg>
+  <div class="t" id="s1k" style="left:130px;top:300px"><div class="kicker">The problem</div></div>
+  <div class="t" id="s1h" style="left:130px;top:350px;width:700px"><div class="h1">Frameless glass?</div></div>
+  <div class="t" id="s1b" style="left:130px;top:560px;width:680px"><div class="body">The <b class="warnc">gap between panels</b> breaks your window robot's suction — and there's no edge to stop it.</div></div>
+</div>
+
+<!-- S2 REVEAL -->
+<div id="s2" class="scene">
+  <svg viewBox="0 0 1920 1080">
+    <ellipse cx="960" cy="720" rx="620" ry="60" fill="url(#glow)" id="s2glow"/>
+    <g id="hero" filter="url(#shadow)">
+      <path d="M470 470 V420 Q470 400 490 400 H560 Q585 400 585 425 V450" fill="none" stroke="#f59e0b" stroke-width="12" stroke-linejoin="round"/>
+      <rect x="470" y="460" width="980" height="44" rx="6" fill="url(#metalH)"/>
+      <rect x="470" y="504" width="980" height="10" fill="#0b0f17"/>
+      <g fill="url(#steel)"><rect x="652" y="508" width="16" height="120"/><rect x="952" y="508" width="16" height="120"/><rect x="1252" y="508" width="16" height="120"/></g>
+      <g fill="#f472b6" opacity=".85"><rect x="648" y="540" width="24" height="44" rx="4"/><rect x="948" y="540" width="24" height="44" rx="4"/><rect x="1248" y="540" width="24" height="44" rx="4"/></g>
+      <rect x="430" y="600" width="980" height="10" fill="#0b0f17"/>
+      <rect x="430" y="610" width="980" height="44" rx="6" fill="url(#metalH)"/>
+      <use href="#starKnob" x="660" y="690"/><use href="#starKnob" x="960" y="690"/><use href="#starKnob" x="1260" y="690"/>
+    </g>
+  </svg>
+  <div class="t" id="s2k" style="left:0;right:0;top:150px;text-align:center"><div class="kicker">Introducing</div></div>
+  <div class="t" id="s2h" style="left:0;right:0;top:196px;text-align:center"><div class="logo">H<i>-</i>GUARD</div></div>
+  <div class="t" id="s2b" style="left:0;right:0;top:800px;text-align:center"><div class="body">A removable twin-edge frame for frameless glass railings.</div></div>
+</div>
+
+<!-- S3 INSTALL -->
+<div id="s3" class="scene">
+  <svg viewBox="0 0 1920 1080">
+    <text x="1180" y="1040" text-anchor="middle" font-size="26" font-weight="800" fill="#64748b" letter-spacing="4">← OUTSIDE</text>
+    <text x="1540" y="1040" text-anchor="middle" font-size="26" font-weight="800" fill="#64748b" letter-spacing="4">BALCONY SIDE →</text>
+    <rect x="1340" y="262" width="30" height="640" fill="url(#glass)" stroke="#9bd3f5" stroke-opacity=".45" stroke-dasharray="8 6"/>
+    <rect x="1000" y="950" width="760" height="40" fill="#1e293b"/>
+    <rect x="1300" y="902" width="110" height="48" fill="url(#rail)"/>
+    <rect id="reach" x="1160" y="268" width="140" height="210" rx="10" fill="#f59e0b" opacity="0"/>
+    <text id="reachT" x="1150" y="380" text-anchor="end" font-size="30" font-weight="800" fill="#fbbf24" opacity="0">≈30 cm reach</text>
+    <rect x="1660" y="250" width="70" height="70" rx="10" fill="#334155" stroke="#64748b"/>
+    <text x="1695" y="350" text-anchor="middle" font-size="22" font-weight="700" fill="#fbbf24">Indoor anchor</text>
+    <path id="tether" fill="none" stroke="#fbbf24" stroke-width="4" stroke-dasharray="12 9"/>
+    <g id="outer" filter="url(#shadow)">
+      <path d="M1316 268 V190 Q1316 172 1334 172 H1398 Q1420 172 1420 196 V236" fill="none" stroke="#f59e0b" stroke-width="12" stroke-linejoin="round"/>
+      <rect x="1298" y="264" width="34" height="630" rx="4" fill="url(#metalV)"/>
+      <rect x="1332" y="264" width="8" height="630" fill="#0b0f17"/>
+      <rect x="1306" y="373" width="150" height="14" rx="3" fill="url(#steel)"/>
+      <rect x="1306" y="593" width="150" height="14" rx="3" fill="url(#steel)"/>
+      <rect x="1306" y="813" width="150" height="14" rx="3" fill="url(#steel)"/>
+    </g>
+    <rect x="1290" y="214" width="130" height="52" rx="12" fill="url(#rail)" filter="url(#shadow)"/>
+    <g id="inner" filter="url(#shadow)">
+      <rect x="1370" y="264" width="8" height="630" fill="#0b0f17"/>
+      <rect x="1378" y="264" width="34" height="630" rx="4" fill="url(#metalV)"/>
+    </g>
+    <g id="knobs"></g>
+  </svg>
+  <div class="t" id="s3k" style="left:130px;top:330px"><div class="kicker" id="s3kt">Step 1</div></div>
+  <div class="t" id="s3h" style="left:130px;top:380px;width:820px"><div class="h1" id="s3ht">Hang it.</div></div>
+  <div class="t" id="s3b" style="left:130px;top:520px;width:760px"><div class="body" id="s3bt"></div></div>
+  <div class="t" id="s3dots" style="left:130px;top:760px;display:flex;gap:14px"></div>
+</div>
+
+<!-- S4 CROSS-SECTION -->
+<div id="s4" class="scene">
+  <svg viewBox="0 0 1920 1080">
+    <text x="960" y="250" text-anchor="middle" font-size="26" font-weight="800" fill="#64748b" letter-spacing="4">OUTSIDE</text>
+    <text x="960" y="900" text-anchor="middle" font-size="26" font-weight="800" fill="#64748b" letter-spacing="4">BALCONY SIDE</text>
+    <rect x="200" y="500" width="730" height="80" fill="url(#glass)" stroke="#9bd3f5" stroke-opacity=".55"/>
+    <rect x="990" y="500" width="730" height="80" fill="url(#glass)" stroke="#9bd3f5" stroke-opacity=".55"/>
+    <rect x="936" y="502" width="48" height="76" rx="6" fill="#f472b6" opacity=".8"/>
+    <g id="cOut" filter="url(#shadow)">
+      <rect x="885" y="431" width="150" height="57" rx="5" fill="url(#metalH)"/>
+      <rect x="885" y="488" width="150" height="12" fill="#0b0f17"/>
+      <rect x="942" y="431" width="36" height="275" fill="url(#steel)"/>
+    </g>
+    <g id="cIn" filter="url(#shadow)">
+      <rect x="885" y="580" width="150" height="12" fill="#0b0f17"/>
+      <rect x="885" y="592" width="150" height="57" rx="5" fill="url(#metalH)"/>
+      <rect x="910" y="649" width="100" height="9" rx="3" fill="url(#steel)"/>
+      <g id="cStar" transform="translate(960 700)"><use href="#starKnob"/></g>
+    </g>
+    <g id="rO"><use href="#robotShape" transform="scale(1 .55)"/></g>
+    <g id="rI"><use href="#robotShape" transform="scale(1 .55)"/></g>
+    <circle id="bO" cx="880" cy="450" r="34" fill="none" stroke="#38bdf8" stroke-width="6" opacity="0"/>
+    <circle id="bI" cx="1040" cy="630" r="34" fill="none" stroke="#38bdf8" stroke-width="6" opacity="0"/>
+    <g id="callouts" font-size="28" font-weight="800">
+      <g id="c1" opacity="0"><line x1="1035" y1="494" x2="1260" y2="400" stroke="#38bdf8" stroke-width="3"/><circle cx="1035" cy="494" r="7" fill="#38bdf8"/><text x="1270" y="395" fill="#e8eef8">Rubber-only glass contact</text></g>
+      <g id="c2" opacity="0"><line x1="960" y1="540" x2="640" y2="410" stroke="#38bdf8" stroke-width="3"/><circle cx="960" cy="540" r="7" fill="#38bdf8"/><text x="630" y="400" text-anchor="end" fill="#e8eef8">Fits a 10 mm gap</text></g>
+      <g id="c3" opacity="0"><line x1="1000" y1="700" x2="1260" y2="770" stroke="#38bdf8" stroke-width="3"/><circle cx="1000" cy="700" r="7" fill="#38bdf8"/><text x="1270" y="782" fill="#e8eef8">Tool-free twist knobs</text></g>
+    </g>
+  </svg>
+  <div class="t" id="s4h" style="left:0;right:0;top:110px;text-align:center"><div class="h2" id="s4ht">Locks <span class="accent">parallel &amp; straight.</span></div></div>
+</div>
+
+<!-- S5 FEATURES -->
+<div id="s5" class="scene">
+  <div class="t" id="s5h" style="left:0;right:0;top:150px;text-align:center"><div class="h2">Built for real balconies.</div></div>
+  <div style="position:absolute;left:0;right:0;top:390px;display:flex;justify-content:center;gap:40px">
+    <div class="card t" id="f1"><svg class="ic" viewBox="0 0 110 110" style="position:static;width:110px;height:110px"><use href="#starKnob" transform="translate(55 55) scale(1.1)"/></svg><b>Tool-free</b><span>Hand-twist knobs</span></div>
+    <div class="card t" id="f2"><svg class="ic" viewBox="0 0 110 110" style="position:static;width:110px;height:110px"><path d="M55 14 C 40 40, 28 54, 28 70 a27 27 0 0 0 54 0 C 82 54 70 40 55 14Z" fill="none" stroke="#38bdf8" stroke-width="7"/><line x1="18" y1="96" x2="92" y2="18" stroke="#fb923c" stroke-width="8" stroke-linecap="round"/></svg><b>No adhesive</b><span>Clean glass, no residue</span></div>
+    <div class="card t" id="f3"><svg class="ic" viewBox="0 0 110 110" style="position:static;width:110px;height:110px"><path d="M30 40 A32 32 0 0 1 88 50" fill="none" stroke="#38bdf8" stroke-width="8" stroke-linecap="round"/><path d="M80 34 L92 52 L72 56 Z" fill="#38bdf8"/><path d="M80 70 A32 32 0 0 1 22 60" fill="none" stroke="#38bdf8" stroke-width="8" stroke-linecap="round"/><path d="M30 76 L18 58 L38 54 Z" fill="#38bdf8"/></svg><b>Removable</b><span>Off after every clean</span></div>
+    <div class="card t" id="f4"><svg class="ic" viewBox="0 0 110 110" style="position:static;width:110px;height:110px"><path d="M55 10 L92 24 V54 C92 78 76 94 55 102 C34 94 18 78 18 54 V24 Z" fill="none" stroke="#38bdf8" stroke-width="7"/><path d="M38 56 L50 68 L74 42" fill="none" stroke="#38bdf8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Tethered</b><span>Stainless hook + safety line</span></div>
+  </div>
+</div>
+
+<!-- S6 END -->
+<div id="s6" class="scene">
+  <div class="t" id="s6l" style="left:0;right:0;top:300px;text-align:center"><div class="logo">H<i>-</i>GUARD</div></div>
+  <div class="t" id="s6h" style="left:0;right:0;top:500px;text-align:center"><div class="h2">Frame your <span class="accent">frameless</span> glass.</div></div>
+  <div class="t" id="s6p" style="left:0;right:0;top:630px;text-align:center"><span class="pill">Clean inside &amp; outside · Fits 10 mm gaps</span></div>
+  <div class="t" id="s6f" style="left:0;right:0;top:900px;text-align:center"><div class="fine">Concept design — not a tested or certified product. Always tether the robot and the outer rail to an indoor anchor.<br>Never lean or climb over the railing. Do not use in wind or rain.</div></div>
+</div>
+
+<div id="bar"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const eio=x=>{x=clamp(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const eout=x=>{x=clamp(x);return 1-Math.pow(1-x,3)};
+const p=(t,a,b,e=eio)=>e((t-a)/(b-a));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const win=(t,a,b,f=.5)=>clamp(Math.min((t-a)/f,(b-t)/f));
+function rise(el,t,a,b,dist=40,f=.5){const o=win(t,a,b,f);const k=p(t,a,a+.7,eout);$(el).style.opacity=o;$(el).style.transform=`translateY(${lerp(dist,0,k)}px)`;}
+
+const DUR=44;
+const S=[['s1',0,4.4],['s2',4,8.4],['s3',8,22.4],['s4',22,34.4],['s5',34,38.9],['s6',38.5,DUR+1]];
+
+// knobs in S3
+const KY=[380,820,600], KT=[17.2,18.6,20.0], KN=['TOP','BOTTOM','MIDDLE'];
+KY.forEach((y,i)=>$('knobs').insertAdjacentHTML('beforeend',
+ `<g id="k${i}" opacity="0"><g id="ks${i}" transform="translate(1440 ${y})"><use href="#starKnob" transform="scale(.75)"/></g>
+  <circle id="kp${i}" cx="1440" cy="${y}" r="40" fill="none" stroke="#38bdf8" stroke-width="5"/>
+  <text x="1500" y="${y+10}" font-size="28" font-weight="800" fill="#e8eef8">${KN[i]}</text></g>`));
+for(let i=0;i<3;i++)$('s3dots').insertAdjacentHTML('beforeend',`<div id="d${i}" style="width:70px;height:8px;border-radius:8px;background:#334155"></div>`);
+const steps=[
+ [8,13,'Step 1','Hang it.','Lower the outer rail over the handrail. The stainless hook holds it — no hand needed below.'],
+ [13,16.8,'Step 2','Thread it.','From the balcony side, pull the three studs through the 10 mm gap and slide on the inner rail.'],
+ [16.8,22.4,'Step 3','Twist-lock.','Hand-tighten three knobs: top, bottom, middle. Done.'],
+];
+
+function render(t){
+  S.forEach(([id,a,b])=>$(id).style.opacity=win(t,a,b,.45));
+  $('bar').style.width=(t/DUR*100)+'%';
+
+  // S1
+  rise('s1k',t,.2,4.4); rise('s1h',t,.35,4.4); rise('s1b',t,.7,4.4);
+  let rx=lerp(1080,1250,p(t,.6,2.2)), ry=520, rot=0, col=false;
+  if(t>2.2){ const k=p(t,2.2,3.4); rx=lerp(1250,1300,k); ry=lerp(520,600,k); rot=lerp(0,14,k); col=true;}
+  $('r1').setAttribute('transform',`translate(${rx} ${ry}) rotate(${rot})`);
+  $('leak').style.opacity=t>2.3?win(t,2.3,4.4,.3)*(.6+.4*Math.sin(t*14)):0;
+  $('gapGlow').style.opacity=t>2.2?.28*win(t,2.2,4.4,.3):0;
+
+  // S2
+  rise('s2k',t,4.4,8.4); rise('s2h',t,4.6,8.4,60); rise('s2b',t,5.3,8.4);
+  const hs=lerp(.9,1,p(t,4.2,6,eout)), hy=lerp(40,0,p(t,4.2,6,eout));
+  $('hero').setAttribute('transform',`translate(960 560) scale(${hs}) translate(-960 -560) translate(0 ${hy}) translate(0 ${6*Math.sin(t*1.6)})`);
+  $('s2glow').style.opacity=.5+.3*Math.sin(t*2);
+
+  // S3 install
+  const st=steps.find(s=>t>=s[0]&&t<s[1])||steps[t<8?0:2];
+  const si=steps.indexOf(st);
+  $('s3kt').textContent=st[2]; $('s3ht').textContent=st[3]; $('s3bt').textContent=st[4];
+  ['s3k','s3h','s3b'].forEach((e,j)=>rise(e,t,st[0]+.15*j,st[1]+(si==2?0:.0),30,.35));
+  $('s3dots').style.opacity=win(t,8.2,22.4);
+  for(let i=0;i<3;i++)$('d'+i).style.background=i<=si?'#38bdf8':'#334155';
+  let dx=-140,dy=-760;
+  if(t>=8.6){dy=lerp(-760,0,p(t,8.6,11.2));}
+  if(t>=11.2){dy=0;dx=lerp(-140,0,p(t,11.2,12.4));}
+  $('outer').setAttribute('transform',`translate(${dx} ${dy})`);
+  const sx=1316+dx, sy=268+dy;
+  $('tether').setAttribute('d',`M${sx} ${sy} C ${sx+60} ${Math.min(sy,150)-80}, 1600 120, 1680 250`);
+  $('reach').style.opacity=.22*win(t,10.4,13,.4); $('reachT').style.opacity=win(t,10.4,13,.4);
+  const ix=lerp(360,0,p(t,13.6,15.8));
+  $('inner').setAttribute('transform',`translate(${ix} 0)`); $('inner').style.opacity=clamp((t-13.4)/.5);
+  KY.forEach((y,i)=>{const k0=KT[i];
+    $('k'+i).style.opacity=clamp((t-k0)/.3);
+    $('ks'+i).setAttribute('transform',`translate(1440 ${y}) rotate(${p(t,k0,k0+1.1)*540})`);
+    const pr=clamp((t-k0-1.1)/.5); $('kp'+i).setAttribute('r',40+pr*40); $('kp'+i).style.opacity=(pr>0&&pr<1)?1-pr:0;});
+
+  // S4
+  const cp=p(t,22.6,25.6);
+  $('cOut').setAttribute('transform',`translate(0 ${lerp(-40,0,cp)})`);
+  $('cIn').setAttribute('transform',`translate(0 ${lerp(40,0,cp)})`);
+  $('cStar').setAttribute('transform',`translate(960 700) rotate(${cp*900})`);
+  rise('s4h',t,22.3,34.4);
+  $('s4ht').innerHTML = t<28.4 ? 'Locks <span class="accent">parallel &amp; straight.</span>' : 'Clean <span class="accent">inside</span> AND <span class="accent">outside.</span>';
+  if(t>28.2&&t<28.7) $('s4h').style.opacity=Math.abs(t-28.45)/.25;
+  $('c1').style.opacity=win(t,25.4,28.3,.35); $('c2').style.opacity=win(t,25.8,28.3,.35); $('c3').style.opacity=win(t,26.2,28.3,.35);
+  const bob=(t0)=>{ if(t<t0) return 0; const a=t0,b=a+1.8,c=b+.35,d=c+1.6;
+     if(t<b) return p(t,a,b); if(t<c) return 1; if(t<d) return lerp(1,0,p(t,c,d)); return 0;};
+  const ro=bob(28.8), ri=bob(29.6);
+  $('rO').setAttribute('transform',`translate(${lerp(560,793,ro)} 450)`); $('rO').style.opacity=clamp((t-28.4)/.5);
+  $('rI').setAttribute('transform',`translate(${lerp(1360,1127,ri)} 630)`); $('rI').style.opacity=clamp((t-28.4)/.5);
+  $('bO').style.opacity=(t>30.55&&t<31.2)?1-(t-30.55)/.65:0; $('bO').setAttribute('r',34+(t-30.55)*60);
+  $('bI').style.opacity=(t>31.35&&t<32)?1-(t-31.35)/.65:0; $('bI').setAttribute('r',34+(t-31.35)*60);
+
+  // S5
+  rise('s5h',t,34.2,38.9);
+  ['f1','f2','f3','f4'].forEach((f,i)=>rise(f,t,34.5+i*.25,38.9,60));
+
+  // S6
+  rise('s6l',t,38.8,DUR+1,60); rise('s6h',t,39.3,DUR+1); rise('s6p',t,39.8,DUR+1); rise('s6f',t,40.4,DUR+1,20);
+}
+window.render=render; render(0);
+</script>
+</body>
+</html>
