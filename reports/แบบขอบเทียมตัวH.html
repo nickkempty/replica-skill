@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แบบขอบเทียมตัว H</title>
+<style>
+  :root{--ink:#1d2430;--mute:#5b6577;--line:#d9dee7;--bg:#f6f7f9;--blue:#2f6fde;--warn:#c2410c}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Sarabun","Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+  main{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+  h1{font-size:26px;margin:0 0 4px}
+  .sub{color:var(--mute);margin:0 0 24px}
+  section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:22px}
+  h2{font-size:19px;margin:0 0 4px}
+  .cap{color:var(--mute);font-size:14px;margin:0 0 10px}
+  svg{width:100%;height:auto;display:block}
+  svg text{font-family:inherit}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+  th{background:#f1f3f6}
+  .n{white-space:nowrap}
+  .steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+  .step{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fbfcfd}
+  .step b{display:inline-block;background:var(--blue);color:#fff;border-radius:999px;width:24px;height:24px;text-align:center;line-height:24px;font-size:13px;margin-right:6px}
+  .step.o b{background:#b45309}
+  .step p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+  .warn{border-left:4px solid var(--warn);background:#fff7ed;padding:10px 14px;border-radius:6px;font-size:14px;margin:0 0 12px}
+  .warn ul{margin:4px 0 0;padding-left:20px}
+  .note{font-size:13px;color:var(--mute);margin-top:8px}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:4px 0 10px}
+  .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+</style>
+</head>
+<body>
+<main>
+<h1>แบบขอบเทียมตัว H (แบบ ก.)</h1>
+<p class="sub">แถบนอกห้อยจากราวจับด้วยตะขอ มีหมุดเกลียว 3 ตัวลอดช่อง 1 ซม. ด้านในสวมแถบในแล้วบิดลูกบิด 3 จุด แถบนอกและแถบในจะแนบกระจกเป็นเส้นตรงขนานกัน หุ่นยนต์ใช้ได้ทั้งสองด้าน</p>
+
+<section>
+<h2>1. ภาพตัดมองจากด้านบน: รูปตัว H</h2>
+<p class="cap">ขยาย 4 เท่าเพื่อให้เห็นชัด ตัวเลขเป็นมิลลิเมตร t = ความหนากระจก (ยังต้องวัดจริง)</p>
+<svg viewBox="0 0 900 430" role="img" aria-label="ภาพตัดด้านบนของขอบเทียมตัว H">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6577"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker>
+  </defs>
+  <text x="200" y="28" text-anchor="middle" font-size="15" fill="#5b6577">ด้านนอกอาคาร</text>
+  <text x="200" y="420" text-anchor="middle" font-size="15" fill="#5b6577">ด้านในระเบียง</text>
+  <!-- glass -->
+  <rect x="40" y="170" width="390" height="60" fill="#cfe4f3" stroke="#8fb3cc"/>
+  <rect x="470" y="170" width="390" height="60" fill="#cfe4f3" stroke="#8fb3cc"/>
+  <text x="70" y="205" font-size="14" fill="#1d2430">กระจกแผ่นซ้าย</text>
+  <text x="760" y="205" font-size="14" fill="#1d2430">แผ่นขวา</text>
+  <!-- outer bar -->
+  <rect x="400" y="124" width="100" height="38" fill="#c9d0d9" stroke="#5f6874" stroke-width="2"/>
+  <rect x="400" y="162" width="100" height="8" fill="#111827"/>
+  <!-- inner bar -->
+  <rect x="400" y="230" width="100" height="8" fill="#111827"/>
+  <rect x="400" y="238" width="100" height="38" fill="#c9d0d9" stroke="#5f6874" stroke-width="2"/>
+  <!-- stud -->
+  <rect x="438" y="124" width="24" height="216" fill="#9aa3ae" stroke="#5f6874"/>
+  <rect x="432" y="171" width="36" height="58" fill="#f9a8d4" opacity=".8" stroke="#db2777"/>
+  <!-- washer + star knob -->
+  <rect x="416" y="276" width="68" height="6" fill="#9aa3ae"/>
+  <path d="M450 282 L470 284 L488 296 L476 306 L486 318 L450 322 L414 318 L424 306 L412 296 L430 284 Z" fill="#334155"/>
+  <!-- robots -->
+  <rect x="110" y="96" width="286" height="72" rx="14" fill="#eef3fd" stroke="#2f6fde" stroke-width="3"/>
+  <text x="253" y="138" text-anchor="middle" font-size="14" font-weight="700" fill="#2f6fde">หุ่นยนต์ด้านนอก</text>
+  <rect x="110" y="232" width="286" height="72" rx="14" fill="#eef3fd" stroke="#2f6fde" stroke-width="3"/>
+  <text x="253" y="274" text-anchor="middle" font-size="14" font-weight="700" fill="#2f6fde">หุ่นยนต์ด้านใน</text>
+  <path d="M330 84 H394" stroke="#c2410c" stroke-width="3" marker-end="url(#r)"/>
+  <path d="M330 318 H394" stroke="#c2410c" stroke-width="3" marker-end="url(#r)"/>
+  <text x="200" y="76" font-size="13" fill="#c2410c">ชนแถบนอก แล้วหันกลับ</text>
+  <text x="200" y="340" font-size="13" fill="#c2410c">ชนแถบใน แล้วหันกลับ</text>
+  <!-- dims -->
+  <line x1="400" y1="60" x2="500" y2="60" stroke="#5f6874" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="450" y="52" text-anchor="middle" font-size="13" fill="#1d2430">25</text>
+  <line x1="430" y1="356" x2="470" y2="356" stroke="#5f6874" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="450" y="376" text-anchor="middle" font-size="13" font-weight="700" fill="#1d2430">ช่อง 10</text>
+  <line x1="388" y1="124" x2="388" y2="162" stroke="#5f6874" marker-start="url(#a)" marker-end="url(#a)" opacity="0"/>
+  <!-- labels -->
+  <g font-size="13" fill="#1d2430">
+    <line x1="500" y1="140" x2="540" y2="120" stroke="#5f6874"/><text x="546" y="116" font-weight="700">① แถบนอก อะลูมิเนียมแบน 25×9.5 มม.</text><text x="546" y="132" fill="#5b6577">สูงจากกระจก ~11 มม. (คู่มือกำหนด ≥5)</text>
+    <line x1="462" y1="150" x2="540" y2="156" stroke="#5f6874"/><text x="546" y="160" font-weight="700">② หมุดเกลียวสแตนเลส M6 (ขันติดแถบนอก)</text>
+    <line x1="468" y1="214" x2="540" y2="236" stroke="#db2777"/><text x="546" y="240" font-weight="700" fill="#be185d">③ ปลอกซิลิโคนในช่อง (โตนอก ≤9 มม.)</text>
+    <line x1="500" y1="234" x2="540" y2="262" stroke="#5f6874"/><text x="546" y="266" font-weight="700">④ ยางรองหนา 2 มม. ทั้งสองแถบ</text>
+    <line x1="500" y1="262" x2="540" y2="292" stroke="#5f6874"/><text x="546" y="296" font-weight="700">⑤ แถบใน อะลูมิเนียมแบน 25×9.5 มม.</text><text x="546" y="312" fill="#5b6577">เจาะรู 6.5 มม. ตรงกับหมุด</text>
+    <line x1="486" y1="312" x2="540" y2="336" stroke="#5f6874"/><text x="546" y="340" font-weight="700">⑥ แหวนรอง + ลูกบิดดาวเกลียวใน M6 (บิดมือ)</text>
+  </g>
+</svg>
+</section>
+
+<section>
+<h2>2. ภาพตัดด้านข้างตรงช่อง: ตะขอ, ระยะเอื้อม และจุดล็อก 3 จุด</h2>
+<p class="cap">มือด้านนอกใช้แค่ตอนเกี่ยวตะขอที่ด้านบน (ช่วง 30 ซม. ที่เอื้อมถึง) จุดกลางและล่างล็อกจากด้านในทั้งหมด</p>
+<svg viewBox="0 0 900 600" role="img" aria-label="ภาพตัดด้านข้างของขอบเทียมตัว H">
+  <defs>
+    <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6577"/></marker>
+  </defs>
+  <text x="250" y="40" text-anchor="middle" font-size="16" font-weight="700" fill="#5b6577">← ด้านนอก (ที่ว่าง)</text>
+  <text x="680" y="40" text-anchor="middle" font-size="16" font-weight="700" fill="#5b6577">ด้านในระเบียง →</text>
+  <!-- floor & base -->
+  <rect x="380" y="520" width="480" height="40" fill="#cfd3d9"/>
+  <rect x="420" y="490" width="90" height="34" fill="#7b828c"/>
+  <text x="465" y="580" text-anchor="middle" font-size="13" fill="#5b6577">รางฐาน</text>
+  <!-- glass behind (ghost) -->
+  <rect x="448" y="112" width="34" height="380" fill="#cfe4f3" opacity=".55" stroke="#8fb3cc" stroke-dasharray="5 4"/>
+  <!-- handrail -->
+  <rect x="425" y="80" width="80" height="34" rx="5" fill="#3d434c"/>
+  <text x="465" y="72" text-anchor="middle" font-size="13" fill="#1d2430">ราวจับ</text>
+  <!-- hook -->
+  <path d="M432 124 V64 Q432 54 442 54 H496 Q514 54 514 72 V100" fill="none" stroke="#b45309" stroke-width="6" stroke-linejoin="round"/>
+  <!-- outer bar -->
+  <rect x="420" y="120" width="20" height="368" fill="#c9d0d9" stroke="#5f6874" stroke-width="2"/>
+  <rect x="440" y="120" width="6" height="368" fill="#111827"/>
+  <!-- inner bar -->
+  <rect x="484" y="120" width="6" height="368" fill="#111827"/>
+  <rect x="490" y="120" width="20" height="368" fill="#c9d0d9" stroke="#5f6874" stroke-width="2"/>
+  <!-- studs + knobs -->
+  <g>
+    <rect x="430" y="176" width="96" height="10" fill="#9aa3ae"/><rect x="510" y="168" width="16" height="26" rx="3" fill="#334155"/>
+    <rect x="430" y="300" width="96" height="10" fill="#9aa3ae"/><rect x="510" y="292" width="16" height="26" rx="3" fill="#334155"/>
+    <rect x="430" y="430" width="96" height="10" fill="#9aa3ae"/><rect x="510" y="422" width="16" height="26" rx="3" fill="#334155"/>
+  </g>
+  <g font-size="13" fill="#1d2430">
+    <text x="536" y="186">ลูกบิดบน (~8 ซม. ใต้ราวจับ)</text>
+    <text x="536" y="310">ลูกบิดกลาง</text>
+    <text x="536" y="440">ลูกบิดล่าง (~8 ซม. เหนือรางฐาน)</text>
+  </g>
+  <!-- tether -->
+  <path d="M434 130 C 470 20, 700 20, 760 120" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="6 4"/>
+  <rect x="748" y="120" width="40" height="40" fill="#e5e7eb" stroke="#9aa3ae"/>
+  <text x="768" y="178" text-anchor="middle" font-size="12" fill="#b45309">จุดยึดในห้อง</text>
+  <text x="768" y="196" text-anchor="middle" font-size="12" fill="#b45309">(เชือกกันตกของแถบนอก)</text>
+  <!-- reach zone -->
+  <rect x="300" y="114" width="100" height="132" fill="#fde68a" opacity=".45"/>
+  <line x1="290" y1="114" x2="290" y2="246" stroke="#5f6874" marker-start="url(#a2)" marker-end="url(#a2)"/>
+  <text x="282" y="170" text-anchor="end" font-size="13" font-weight="700" fill="#1d2430">มือเอื้อมถึง</text>
+  <text x="282" y="188" text-anchor="end" font-size="13" fill="#1d2430">~30 ซม.</text>
+  <text x="282" y="330" text-anchor="end" font-size="13" fill="#5b6577">ช่วงนี้มือไม่ถึง</text>
+  <text x="282" y="348" text-anchor="end" font-size="13" fill="#5b6577">→ ล็อกจากด้านใน</text>
+  <!-- labels -->
+  <g font-size="13" fill="#1d2430">
+    <line x1="514" y1="94" x2="600" y2="100" stroke="#5f6874"/><text x="606" y="104" font-weight="700" fill="#b45309">ตะขอสแตนเลส เกี่ยวราวจับ</text>
+    <text x="606" y="120" fill="#5b6577">แถบนอกห้อยค้างได้เอง ระหว่างล็อก</text>
+    <line x1="420" y1="400" x2="340" y2="420" stroke="#5f6874"/><text x="334" y="424" text-anchor="end" font-weight="700">แถบนอก</text>
+    <line x1="510" y1="470" x2="600" y2="480" stroke="#5f6874"/><text x="606" y="484" font-weight="700">แถบใน</text>
+  </g>
+</svg>
+</section>
+
+<section>
+<h2>3. ขั้นตอนติดตั้ง</h2>
+<div class="legend"><span style="--c:#b45309">ทำจากด้านนอก (มือเอื้อมข้ามราว)</span><span style="--c:#2f6fde">ทำจากด้านใน</span></div>
+<div class="warn"><b>ความปลอดภัย</b>
+<ul>
+<li>ผูกเชือกกันตกที่แถบนอกกับจุดยึดในห้อง <b>ก่อน</b>ยกข้ามราวทุกครั้ง</li>
+<li>ห้ามปีนหรือเหยียบอะไรเพื่อยื่นตัว ยืนบนพื้นระเบียงเท่านั้น</li>
+<li>ซ้อมกับไม้ 2 แผ่นเว้นช่อง 10 มม. บนพื้นก่อน · ไม่ทำตอนลมแรงหรือฝนตก</li>
+<li>บิดลูกบิดด้วยมือแค่พอยางยุบ ห้ามใช้ประแจ</li>
+</ul></div>
+<div class="steps">
+  <div class="step"><b>1</b>ผูกเชือก<p>ผูกเชือกกันตกที่รูบนของแถบนอก โยงเข้าจุดยึดในห้อง</p></div>
+  <div class="step o"><b>2</b>หย่อนแถบนอก<p>ยกข้ามราวจับ หย่อนลงด้านนอกโดยให้หมุดหันเข้าหากระจก ตรงแนวช่อง</p></div>
+  <div class="step o"><b>3</b>เกี่ยวตะขอ<p>เกี่ยวตะขอกับราวจับ แถบนอกห้อยค้างอยู่ได้เอง</p></div>
+  <div class="step"><b>4</b>ดึงหมุดเข้ามา<p>จากด้านใน จับปลายหมุดที่โผล่ในช่อง ดึงเข้ามาทีละตัว บน → กลาง → ล่าง</p></div>
+  <div class="step"><b>5</b>สวมแถบใน<p>สวมแถบในเข้าหมุดทั้ง 3 ตัว ใส่แหวนรอง</p></div>
+  <div class="step"><b>6</b>บิดล็อก<p>บิดลูกบิดด้วยมือ บน → ล่าง → กลาง จนแถบทั้งสองแนบกระจก</p></div>
+  <div class="step"><b>7</b>ตรวจ<p>แถบในตรงและไม่โยก · ชะโงกดูแถบนอกช่วงบนว่าแนบเป็นเส้นตรง</p></div>
+  <div class="step"><b>8</b>ใช้หุ่นยนต์<p>ทดสอบด้านในก่อน · ด้านนอก: วางเครื่องในช่วง 30 ซม. บน ห่างขอบ ≥10 ซม. เชือกนิรภัยผูกในห้อง</p></div>
+  <div class="step"><b>9</b>ถอด<p>คลายลูกบิด ถอดแถบใน ดันหมุดออก ปลดตะขอ ยกแถบนอกกลับเข้ามา</p></div>
+</div>
+</section>
+
+<section>
+<h2>4. รายการของ (1 ช่อง)</h2>
+<table>
+<tr><th>#</th><th>ชิ้น</th><th>สเปก</th><th class="n">จำนวน</th><th class="n">ราคาประมาณ*</th></tr>
+<tr><td>1</td><td>อะลูมิเนียมเส้นแบน</td><td>1" × 3/8" (25.4 × 9.5 มม.) ตัดยาว H − 3 มม. 2 เส้น (นอก/ใน)</td><td class="n">2 ม.</td><td class="n">250–500 บาท</td></tr>
+<tr><td>2</td><td>สตัดเกลียวสแตนเลส M6</td><td>ตัดยาว t + 35 มม. ขันเข้ารูเกลียว M6 ที่แถบนอก + น้ำยาล็อกเกลียวแรงสูง</td><td class="n">3</td><td class="n">40–80 บาท</td></tr>
+<tr><td>3</td><td>ตะขอเกี่ยวราวจับ</td><td>สแตนเลสแบน 25×3 มม. ดัดตามรูปราวจับ ยึดหัวแถบนอกด้วยน็อต 2 ตัว (สั่งร้านดัด/ร้านกลึง)</td><td class="n">1</td><td class="n">200–600 บาท</td></tr>
+<tr><td>4</td><td>ลูกบิดดาวเกลียวใน M6 + แหวนรองสแตนเลส</td><td>บิดด้วยมือ</td><td class="n">3 ชุด</td><td class="n">60–150 บาท</td></tr>
+<tr><td>5</td><td>ยาง EPDM มีกาว หนา 2 มม.</td><td>กว้าง 25 มม. ติดหน้าแถบทั้งสองที่สัมผัสกระจก</td><td class="n">2 ม.</td><td class="n">60–150 บาท</td></tr>
+<tr><td>6</td><td>สายซิลิโคน</td><td>ใน 6 / นอก ≤9 มม. ตัดยาว = t</td><td class="n">3 ท่อน</td><td class="n">30–60 บาท</td></tr>
+<tr><td>7</td><td>เชือกกันตก</td><td>เชือกร่ม/ลวดสลิงหุ้ม ยาว 2–3 ม.</td><td class="n">1</td><td class="n">30–80 บาท</td></tr>
+<tr><td>8</td><td>งานเจาะ/ต๊าป</td><td>ต๊าป M6 ที่แถบนอก 3 รู, เจาะ 6.5 มม. ที่แถบใน 3 รู (ร้านกลึงทำให้ได้)</td><td class="n">–</td><td class="n">รวมในค่าร้าน</td></tr>
+</table>
+<p class="note">* ประมาณการ ยังไม่ได้ตรวจกับร้านจริง · ต้องวัดเพิ่ม: ความหนากระจก t, ความสูงช่อง H, ขนาด/รูปหน้าตัดราวจับ (สำหรับดัดตะขอ), ความกว้างช่องตลอดแนว (ต้อง ≥9.5 มม.)</p>
+</section>
+</main>
+</body>
+</html>
