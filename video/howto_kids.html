@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>วิธีทำขอบกันหุ่นยนต์ตก (ฉบับง่าย)</title>
+<style>
+  html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#fff8e7;font-family:"Sarabun","Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif;color:#2b2d42}
+  #stage{position:absolute;inset:0}
+  svg{position:absolute;inset:0;width:1280px;height:720px}
+  svg text{font-family:inherit}
+  #hdr{position:absolute;left:28px;top:22px;display:flex;align-items:center;gap:18px}
+  #badge{width:84px;height:84px;border-radius:50%;background:#ff8a3d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 0 #d96a22}
+  #badge small{font-size:17px;line-height:1;font-weight:700}
+  #badge b{font-size:40px;line-height:1}
+  #title{font-size:46px;font-weight:800}
+  #adult{position:absolute;right:28px;top:30px;background:#e63946;color:#fff;font-size:26px;font-weight:800;padding:8px 20px;border-radius:999px;box-shadow:0 5px 0 #a4161a}
+  #cap{position:absolute;left:40px;right:40px;bottom:22px;background:#fff;border:4px solid #2b2d42;border-radius:22px;padding:12px 26px;font-size:30px;font-weight:600;line-height:1.35;box-shadow:0 6px 0 #2b2d42}
+  #prog{position:absolute;left:0;top:0;height:8px;background:#3a86ff}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+ <defs>
+  <pattern id="wood" width="60" height="14" patternUnits="userSpaceOnUse">
+   <rect width="60" height="14" fill="#e0a96d"/>
+   <path d="M0 4 Q15 1 30 4 T60 4 M0 10 Q20 13 40 10 T60 10" stroke="#c08048" stroke-width="1.5" fill="none"/>
+  </pattern>
+  <pattern id="woodV" width="14" height="60" patternUnits="userSpaceOnUse">
+   <rect width="14" height="60" fill="#e0a96d"/>
+   <path d="M4 0 Q1 15 4 30 T4 60 M10 0 Q13 20 10 40 T10 60" stroke="#c08048" stroke-width="1.5" fill="none"/>
+  </pattern>
+  <linearGradient id="met" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e5e9ef"/><stop offset="1" stop-color="#8d97a5"/></linearGradient>
+  <linearGradient id="metV" x1="0" x2="1"><stop offset="0" stop-color="#8d97a5"/><stop offset=".4" stop-color="#eef1f5"/><stop offset="1" stop-color="#8d97a5"/></linearGradient>
+ </defs>
+</svg>
+<div id="stage"></div>
+<div id="hdr"><div id="badge"><small>ขั้นที่</small><b id="bn">1</b></div><div id="title"></div></div>
+<div id="adult">ผู้ใหญ่ทำเท่านั้น</div>
+<div id="cap"></div>
+<div id="prog"></div>
+<script>
+const $=id=>document.getElementById(id);
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ez=x=>{x=clamp(x);return x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2};
+const P=(t,a,b)=>ez((t-a)/(b-a));
+const L=(a,b,k)=>a+(b-a)*k;
+const pop=(t,a)=>{const k=clamp((t-a)/.35);return k<=0?0:(k<1?1.15*Math.sin(k*Math.PI/2)+(k>.8?(1-1.15)*(k-.8)/.2:0):1);};
+const S=(id,attr,val)=>{const e=$(id);if(e)e.setAttribute(attr,val);};
+const O=(id,v)=>{const e=$(id);if(e)e.style.opacity=v;};
+
+/* ---------- shape helpers ---------- */
+const woodH=(x,y,w,h,id='')=>`<rect ${id?`id="${id}"`:''} x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="url(#wood)" stroke="#a0662f" stroke-width="3"/>`;
+const woodV=(x,y,w,h,id='')=>`<rect ${id?`id="${id}"`:''} x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="url(#woodV)" stroke="#a0662f" stroke-width="3"/>`;
+function boltDown(x,y,len,id){ // carriage bolt, head on top, shank downward
+  let th='';for(let i=26;i<len;i+=9)th+=`<line x1="${x-7}" y1="${y+i}" x2="${x+7}" y2="${y+i+4}" stroke="#6b7482" stroke-width="2"/>`;
+  return `<g id="${id}"><path d="M${x-20} ${y} Q${x} ${y-22} ${x+20} ${y} Z" fill="url(#met)" stroke="#5f6874" stroke-width="2"/><rect x="${x-9}" y="${y}" width="18" height="16" fill="#8d97a5" stroke="#5f6874"/><rect x="${x-7}" y="${y+16}" width="14" height="${len-16}" fill="url(#metV)" stroke="#5f6874"/>${th}</g>`;}
+function wing(x,y,s=1,id=''){return `<g ${id?`id="${id}"`:''} transform="translate(${x} ${y}) scale(${s})"><path d="M-12 -8 L-40 -26 Q-48 -10 -40 6 L-12 8 Z M12 -8 L40 -26 Q48 -10 40 6 L12 8 Z" fill="#9aa3ae" stroke="#5f6874" stroke-width="2"/><rect x="-14" y="-12" width="28" height="24" rx="5" fill="url(#met)" stroke="#5f6874" stroke-width="2"/></g>`;}
+const robot=(id,x,y,w=200,h=86,label='หุ่นยนต์')=>`<g id="${id}" transform="translate(${x} ${y})"><rect x="0" y="0" width="${w}" height="${h}" rx="22" fill="#fff" stroke="#3a86ff" stroke-width="5"/><circle cx="${w/2}" cy="${h/2-8}" r="12" fill="#3a86ff"/><text x="${w/2}" y="${h-12}" text-anchor="middle" font-size="20" font-weight="800" fill="#3a86ff">${label}</text></g>`;
+const tick=(x,y,id)=>`<g id="${id}" transform="translate(${x} ${y})"><circle r="30" fill="#2a9d8f"/><path d="M-14 0 L-4 11 L16 -12" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+
+/* ---------- side view shared (steps hang/thread/tighten) ---------- */
+const BY=[255,395,535];
+function sideSVG(){
+  let bolts='';BY.forEach((y,i)=>{bolts+=`<g id="sb${i}"><path d="M566 ${y-18} Q548 ${y} 566 ${y+18} Z" fill="url(#met)" stroke="#5f6874" stroke-width="2"/><rect x="566" y="${y-7}" width="150" height="14" fill="url(#met)" stroke="#5f6874"/><rect x="622" y="${y-9}" width="30" height="18" fill="#222"/></g>`;});
+  let wn='';BY.forEach((y,i)=>{wn+=`<g id="wn${i}" opacity="0"><rect x="690" y="${y-20}" width="8" height="40" fill="#9aa3ae"/><g id="wr${i}" transform="translate(712 ${y})"><path d="M-8 -10 L-8 -40 Q8 -46 8 -40 L8 -10 Z M-8 10 L-8 40 Q8 46 8 40 L8 10 Z" fill="#9aa3ae" stroke="#5f6874" stroke-width="2"/><rect x="-10" y="-12" width="20" height="24" rx="4" fill="url(#met)" stroke="#5f6874" stroke-width="2"/></g><text id="wt${i}" x="770" y="${y+10}" font-size="30" font-weight="800" fill="#ff8a3d">${['1 บน','3 กลาง','2 ล่าง'][i]}</text></g>`;});
+  return `<svg viewBox="0 0 1280 720">
+   <text x="330" y="175" text-anchor="middle" font-size="30" font-weight="800" fill="#8d99ae">← ข้างนอก (สูงมาก!)</text>
+   <text x="960" y="175" text-anchor="middle" font-size="30" font-weight="800" fill="#8d99ae">ในระเบียง →</text>
+   <rect x="420" y="595" width="840" height="20" fill="#cdb79e"/>
+   <rect x="620" y="182" width="30" height="390" fill="#bde0fe" stroke="#7fb3d5" stroke-width="2"/>
+   <rect x="600" y="570" width="70" height="26" fill="#8d99ae"/>
+   <rect id="anchor" x="1110" y="420" width="90" height="175" fill="#b08968" stroke="#7f5539" stroke-width="3"/><text x="1155" y="410" text-anchor="middle" font-size="22" font-weight="700" fill="#7f5539">ขาโต๊ะ</text>
+   <path id="rope" fill="none" stroke="#e85d75" stroke-width="6" stroke-linecap="round"/>
+   <g id="outer">${woodV(572,190,32,380)}<rect id="fo" x="604" y="190" width="14" height="380" fill="#222"/>${bolts}<circle cx="588" cy="205" r="6" fill="#7f5539"/></g>
+   <rect x="596" y="146" width="78" height="38" rx="8" fill="#4a4e69"/><text x="635" y="172" text-anchor="middle" font-size="18" fill="#fff">ราวจับ</text>
+   <g id="inner" opacity="0"><rect id="fi" x="652" y="190" width="14" height="380" fill="#222"/>${woodV(666,190,24,380)}</g>
+   ${wn}
+   <g id="pull" opacity="0"><path d="M760 255 H860" stroke="#3a86ff" stroke-width="8" marker-end=""/><path d="M860 240 L888 255 L860 270 Z" fill="#3a86ff"/><text x="830" y="230" text-anchor="middle" font-size="26" font-weight="800" fill="#3a86ff">ดึงเข้ามา</text></g>
+  </svg>`;}
+function ropePath(ox,oy){const sx=588+ox,sy=205+oy;return `M${sx} ${sy} C ${sx} ${Math.min(sy,120)-40}, 640 105, 660 140 C 700 200, 1000 300, 1120 440`;}
+
+/* ---------- scenes ---------- */
+const scenes=[
+{d:6,n:'',t:'',adult:false,cap:'ทำ “ขอบ” ให้หุ่นยนต์เช็ดกระจกชน แล้วหันกลับ ไม่ตกลงช่องกระจก',
+ svg:()=>`<svg viewBox="0 0 1280 720"><text x="640" y="230" text-anchor="middle" font-size="76" font-weight="900" fill="#2b2d42">ทำขอบกันหุ่นยนต์ตก</text>
+  <text x="640" y="300" text-anchor="middle" font-size="38" font-weight="700" fill="#ff8a3d">ฉบับง่าย ทำตามได้ทีละขั้น</text>
+  ${woodV(560,350,26,200)}<rect x="586" y="350" width="10" height="200" fill="#222"/><rect x="596" y="350" width="20" height="200" fill="#bde0fe"/><rect x="616" y="350" width="10" height="200" fill="#222"/>${woodV(626,350,26,200)}
+  ${robot('r0',300,400)}${robot('r0b',780,400)}
+  <g id="warn0"><rect x="350" y="580" width="580" height="0" rx="0"/></g></svg>`,
+ a:(t)=>{S('r0','transform',`translate(${300+60*Math.abs(Math.sin(t*1.6))} 400)`);S('r0b','transform',`translate(${780-60*Math.abs(Math.sin(t*1.6+1))} 400)`);}},
+
+{d:11,n:1,t:'เตรียมของ',cap:'ของที่ต้องใช้ — ดูให้ครบก่อนเริ่ม (ของสีส้ม = ต้องซื้อ)',
+ svg:()=>{const items=[
+  ['ไม้ระแนง 2 เส้น',`${woodH(-70,-30,140,22)}${woodH(-70,6,140,22)}`,1],
+  ['น็อตหัวหมวก 3 ตัว',`<g transform="translate(-40 -40) scale(.9)">${boltDown(0,10,70,'x1')}</g><g transform="translate(0 -40) scale(.9)">${boltDown(0,10,70,'x2')}</g><g transform="translate(40 -40) scale(.9)">${boltDown(0,10,70,'x3')}</g>`,1],
+  ['หางปลา+แหวน 3 ชุด',`${wing(-45,0,.8)}${wing(45,0,.8)}<circle cx="0" cy="30" r="14" fill="none" stroke="#8d97a5" stroke-width="6"/>`,1],
+  ['โฟม Noise Zeal',`<circle r="48" fill="#222"/><circle r="36" fill="none" stroke="#444" stroke-width="3"/><circle r="24" fill="none" stroke="#444" stroke-width="3"/><circle r="12" fill="#fff8e7"/>`,1],
+  ['เชือก 3 เมตร',`<ellipse rx="50" ry="34" fill="none" stroke="#e85d75" stroke-width="8"/><ellipse rx="34" ry="22" fill="none" stroke="#e85d75" stroke-width="8"/>`,0],
+  ['เทปพันสายไฟ',`<circle r="44" fill="#222"/><circle r="22" fill="#fff8e7"/>`,0],
+  ['สว่าน',`<rect x="-55" y="-26" width="80" height="40" rx="12" fill="#3a86ff"/><rect x="-30" y="10" width="26" height="45" rx="6" fill="#2b2d42"/><rect x="25" y="-12" width="40" height="10" fill="#8d97a5"/>`,0],
+  ['เลื่อย',`<path d="M-60 10 L50 -20 L55 0 L-55 28 Z" fill="#cfd6df" stroke="#5f6874" stroke-width="2"/><rect x="40" y="-34" width="34" height="40" rx="8" fill="#e63946"/>`,0],
+  ['ค้อน',`<rect x="-6" y="-20" width="12" height="78" rx="5" fill="#b08968"/><rect x="-40" y="-44" width="80" height="28" rx="6" fill="#5f6874"/>`,0],
+  ['ตลับเมตร',`<rect x="-42" y="-40" width="84" height="80" rx="16" fill="#ffd60a" stroke="#2b2d42" stroke-width="3"/><rect x="42" y="20" width="40" height="12" fill="#ffd60a" stroke="#2b2d42" stroke-width="2"/>`,0],
+ ];let g='';items.forEach((it,i)=>{const cx=170+(i%5)*235, cy=i<5?250:440;g+=`<g id="it${i}" transform="translate(${cx} ${cy})"><rect x="-105" y="-80" width="210" height="170" rx="22" fill="#fff" stroke="${it[2]?'#ff8a3d':'#2b2d42'}" stroke-width="4"/><g transform="translate(0 -12)">${it[1]}</g><text y="72" text-anchor="middle" font-size="22" font-weight="800" fill="${it[2]?'#d9480f':'#2b2d42'}">${it[0]}</text></g>`;});return `<svg viewBox="0 0 1280 720">${g}</svg>`;},
+ a:(t)=>{for(let i=0;i<10;i++){const cx=170+(i%5)*235, cy=i<5?250:440,s=pop(t,.4+i*.55);S('it'+i,'transform',`translate(${cx} ${cy}) scale(${s})`);}}},
+
+{d:9,n:2,t:'วัดขนาด',cap:'วัด 2 อย่าง แล้วจดไว้:  H = ความสูงกระจก (จากฐานถึงใต้ราวจับ)  และ  t = ความหนากระจก',
+ svg:()=>`<svg viewBox="0 0 1280 720">
+  <rect x="140" y="150" width="440" height="36" rx="8" fill="#4a4e69"/><rect x="160" y="186" width="400" height="360" fill="#bde0fe" stroke="#7fb3d5" stroke-width="3"/><rect x="140" y="546" width="440" height="30" fill="#8d99ae"/>
+  <rect id="tm" x="600" y="186" width="18" height="0" fill="#ffd60a" stroke="#2b2d42" stroke-width="2"/>
+  <rect x="580" y="530" width="56" height="44" rx="10" fill="#ffd60a" stroke="#2b2d42" stroke-width="3"/>
+  <text id="tH" x="660" y="380" font-size="64" font-weight="900" fill="#e63946" opacity="0">H</text>
+  <g transform="translate(860 200)"><rect x="40" y="0" width="70" height="330" fill="#bde0fe" stroke="#7fb3d5" stroke-width="3"/><text x="75" y="370" text-anchor="middle" font-size="22" fill="#5c677d">ขอบกระจก (ซูม)</text>
+   <g id="ruler" opacity="0"><rect x="10" y="120" width="130" height="30" fill="#ffd60a" stroke="#2b2d42" stroke-width="2"/><line x1="40" y1="120" x2="40" y2="100" stroke="#e63946" stroke-width="4"/><line x1="110" y1="120" x2="110" y2="100" stroke="#e63946" stroke-width="4"/><text x="75" y="95" text-anchor="middle" font-size="54" font-weight="900" fill="#e63946">t</text></g></g></svg>`,
+ a:(t)=>{const k=P(t,.6,3);S('tm','y',L(546,186,k));S('tm','height',L(0,360,k));O('tH',clamp((t-3)/.4));O('ruler',clamp((t-4.2)/.4));}},
+
+{d:8,n:3,t:'ตัดไม้',cap:'ตัดไม้ 2 เส้น ให้ยาว “H ลบ 3 มม.” (สั้นกว่า H นิดเดียว) แล้วขัดขอบให้เรียบ',
+ svg:()=>`<svg viewBox="0 0 1280 720">${woodH(150,300,860,40,'w1')}<g id="endp">${woodH(1010,300,140,40)}</g>
+  <line x1="1010" y1="270" x2="1010" y2="370" stroke="#e63946" stroke-width="4" stroke-dasharray="8 6"/>
+  <text x="580" y="270" text-anchor="middle" font-size="30" font-weight="800" fill="#e63946">ยาว H − 3 มม.</text>
+  <g id="saw"><path d="M0 0 L-20 -150 L20 -150 Z" fill="#cfd6df" stroke="#5f6874" stroke-width="2"/><rect x="-26" y="-210" width="52" height="64" rx="12" fill="#e63946"/></g>
+  <g id="w2" opacity="0">${woodH(150,430,860,40)}<text x="1040" y="460" font-size="30" font-weight="800" fill="#2a9d8f">เส้นที่ 2</text></g></svg>`,
+ a:(t)=>{const k=P(t,.4,3.6);S('saw','transform',`translate(${1010+18*Math.sin(t*16)*(t<3.6?1:0)} ${L(290,345,k)})`);O('saw',t<4?1:clamp(1-(t-4)/.4));
+  const f=P(t,3.8,4.8);S('endp','transform',`translate(${f*40} ${f*120}) rotate(${f*12} 1080 320)`);O('endp',1-clamp((t-4.6)/.4));O('w2',clamp((t-5.2)/.4));}},
+
+{d:9,n:4,t:'เจาะรู',cap:'วางไม้ 2 เส้นซ้อนกัน ทำจุดห่างปลาย 8 ซม. ทั้ง 2 ข้าง และตรงกลาง แล้วเจาะทะลุทีเดียว — รูจะตรงกันพอดี',
+ svg:()=>{const X=[230,580,930];let m='',h='';X.forEach((x,i)=>{m+=`<line id="mk${i}" x1="${x}" y1="285" x2="${x}" y2="315" stroke="#e63946" stroke-width="5" opacity="0"/>`;h+=`<circle id="ho${i}" cx="${x}" cy="320" r="10" fill="#3d2b1f" opacity="0"/>`;});
+  return `<svg viewBox="0 0 1280 720">${woodH(150,330,860,40)}${woodH(150,300,860,40)}${m}${h}
+  <line x1="150" y1="390" x2="230" y2="390" stroke="#2b2d42" stroke-width="3"/><text x="190" y="420" text-anchor="middle" font-size="24" font-weight="800">8 ซม.</text>
+  <line x1="930" y1="390" x2="1010" y2="390" stroke="#2b2d42" stroke-width="3"/><text x="970" y="420" text-anchor="middle" font-size="24" font-weight="800">8 ซม.</text>
+  <text x="580" y="420" text-anchor="middle" font-size="24" font-weight="800">ตรงกลาง</text>
+  <g id="drill"><rect x="-6" y="-80" width="12" height="80" fill="#8d97a5"/><rect x="-60" y="-150" width="120" height="70" rx="18" fill="#3a86ff"/><rect x="-10" y="-100" width="34" height="70" rx="8" fill="#2b2d42" transform="translate(20 0)"/></g></svg>`;},
+ a:(t)=>{const X=[230,580,930];X.forEach((x,i)=>O('mk'+i,clamp((t-.3-i*.3)/.3)));
+  let dx=230,dy=230;for(let i=0;i<3;i++){const a=1.6+i*1.9;if(t>=a){dx=X[i];const k=t-a;dy=k<.5?L(230,300,k/.5):(k<1.1?300:L(300,230,(k-1.1)/.4));if(k>.6)O('ho'+i,1);}}
+  if(t<1.6)dx=230;S('drill','transform',`translate(${dx} ${dy})`);}},
+
+{d:9,n:5,t:'ตอกน็อต (แถบนอก)',cap:'เลือกไม้ 1 เส้นเป็น “แถบนอก” ใส่น็อตหัวหมวกจากด้านบน แล้วใช้ค้อนตอกเบา ๆ จนหัวน็อตแนบไม้ ทำครบ 3 ตัว',
+ svg:()=>{let b='';[300,640,980].forEach((x,i)=>b+=`<g id="cb${i}">${boltDown(x,0,120,'bb'+i)}</g>`);return `<svg viewBox="0 0 1280 720">${woodH(150,360,980,40)}${b}
+  <g id="ham"><rect x="-8" y="-10" width="16" height="130" rx="6" fill="#b08968"/><rect x="-55" y="-40" width="110" height="38" rx="8" fill="#5f6874"/></g>
+  <g transform="translate(1040 190)"><circle r="78" fill="#fff" stroke="#2b2d42" stroke-width="4"/><rect x="-18" y="-18" width="36" height="36" fill="#8d97a5" stroke="#2b2d42" stroke-width="2"/><text y="108" text-anchor="middle" font-size="22" font-weight="800">บ่าสี่เหลี่ยม กันหมุน</text></g></svg>`;},
+ a:(t)=>{const X=[300,640,980];X.forEach((x,i)=>{const a=.4+i*2.6;const yIn=L(250,330,P(t,a,a+.6));const yHit=L(330,358,P(t,a+.9,a+2.1));S('cb'+i,'transform',`translate(0 ${t<a+.9?yIn:yHit})`);O('cb'+i,clamp((t-a)/.3));});
+  const i=Math.min(2,Math.max(0,Math.floor((t-1.3)/2.6)));const local=t-1.3-i*2.6;const sw=Math.abs(Math.sin(local*7));S('ham','transform',`translate(${X[i]+60} ${300-30*sw}) rotate(${-50+40*sw} 0 0)`);O('ham',t>1.2&&t<8.6?1:0);}},
+
+{d:8,n:6,t:'แปะโฟม',cap:'แปะโฟม Noise Zeal ให้ “ด้านกาวติดไม้” ฝั่งที่จะชนกระจก ทั้ง 2 เส้น แล้วเจาะโฟมให้ปลายน็อตลอดผ่าน',
+ svg:()=>{let b='';[300,640,980].forEach((x,i)=>b+=boltDown(x,190,130,'fb'+i));return `<svg viewBox="0 0 1280 720">${woodH(150,190,980,40)}${b}<rect id="foam1" x="150" y="230" width="0" height="22" fill="#222"/>
+  <text x="140" y="180" font-size="24" font-weight="800" fill="#5c677d">แถบนอก</text>
+  ${woodH(150,440,980,40)}<rect id="foam2" x="150" y="480" width="0" height="22" fill="#222"/><text x="140" y="430" font-size="24" font-weight="800" fill="#5c677d">แถบใน</text>
+  <g id="lbl6" opacity="0"><line x1="700" y1="252" x2="760" y2="340" stroke="#e63946" stroke-width="3"/><text x="770" y="360" font-size="26" font-weight="800" fill="#e63946">โฟมดำ (กาวติดไม้)</text></g></svg>`;},
+ a:(t)=>{S('foam1','width',980*P(t,.5,3));S('foam2','width',980*P(t,3.3,5.8));O('lbl6',clamp((t-6)/.4));}},
+
+{d:7,n:7,t:'พันเทป',cap:'พันเทปพันสายไฟ 2–3 รอบ ตรงกลางน็อต (ส่วนที่จะอยู่ในช่องกระจก) กันเกลียวขูดกระจก',
+ svg:()=>{let s='';for(let i=0;i<8;i++)s+=`<rect id="tp${i}" x="595" y="${300+i*16}" width="90" height="14" rx="4" fill="#111" opacity="0"/>`;return `<svg viewBox="0 0 1280 720"><g transform="translate(640 150) scale(2.6) translate(-640 -150)">${boltDown(640,160,120,'big')}</g>${s}
+  <text x="760" y="370" font-size="30" font-weight="800" fill="#e63946">← พันตรงนี้</text><text x="760" y="410" font-size="24" fill="#5c677d">(ไม่เกิน 9 มม. ให้ลอดช่องได้)</text></svg>`;},
+ a:(t)=>{for(let i=0;i<8;i++)O('tp'+i,clamp((t-.6-i*.45)/.25));}},
+
+{d:8,n:8,t:'ผูกเชือกกันตก',cap:'ผูกเชือกที่รูหัวแถบนอกให้แน่น ปลายอีกด้านผูกกับขาโต๊ะหรือของหนักในห้อง — ทำก่อนเอาออกไปข้างนอกทุกครั้ง!',
+ svg:()=>`<svg viewBox="0 0 1280 720">${woodV(300,180,40,400)}<circle cx="320" cy="205" r="9" fill="#7f5539"/><path id="rope8" d="M320 205 C 420 120, 700 140, 980 470" fill="none" stroke="#e85d75" stroke-width="8" stroke-linecap="round" stroke-dasharray="1000" stroke-dashoffset="1000"/>
+  <rect x="940" y="380" width="110" height="200" fill="#b08968" stroke="#7f5539" stroke-width="3"/><text x="995" y="365" text-anchor="middle" font-size="26" font-weight="800" fill="#7f5539">ขาโต๊ะ</text>
+  <g id="knot" opacity="0"><circle cx="980" cy="470" r="16" fill="#e85d75"/><circle cx="320" cy="205" r="16" fill="#e85d75"/></g><text x="300" y="610" font-size="24" font-weight="800" fill="#5c677d">แถบนอก</text></svg>`,
+ a:(t)=>{S('rope8','stroke-dashoffset',1000*(1-P(t,.5,3.5)));O('knot',clamp((t-3.6)/.4));}},
+
+{d:10,n:9,t:'หย่อนแถบนอก',adult:true,cap:'ผู้ใหญ่: ยืนบนพื้น ยกแถบนอกข้ามราว หย่อนลงข้างนอก ให้ปลายน็อตหันเข้าหากระจก ตรงกับช่อง แล้วพาดเชือกบนราวจับ',
+ svg:sideSVG,
+ a:(t)=>{const dy=L(-440,0,P(t,.6,6));S('outer','transform',`translate(-60 ${dy})`);S('rope','d',ropePath(-60,dy));}},
+
+{d:9,n:10,t:'ดึงน็อต + สวมแถบใน',cap:'จากด้านใน: ดึงปลายน็อตที่โผล่ในช่องเข้ามาทีละตัว แล้วสวมแถบในเข้ากับน็อตทั้ง 3 ตัว',
+ svg:sideSVG,
+ a:(t)=>{const ox=L(-60,0,P(t,.6,3));S('outer','transform',`translate(${ox} 0)`);S('rope','d',ropePath(ox,0));O('pull',t>.6&&t<3.4?1:0);
+  O('inner',clamp((t-3.8)/.4));S('inner','transform',`translate(${L(260,0,P(t,3.8,6.5))} 0)`);}},
+
+{d:11,n:11,t:'หมุนหางปลา',cap:'ใส่แหวนรอง แล้วหมุนหางปลาด้วยมือ ตามลำดับ 1 บน → 2 ล่าง → 3 กลาง จนโฟมยุบประมาณครึ่งหนึ่ง (ห้ามใช้ประแจ)',
+ svg:sideSVG,
+ a:(t)=>{S('rope','d',ropePath(0,0));O('inner',1);const ord=[0,2,1];let comp=0;
+  ord.forEach((bi,j)=>{const a=.6+j*2.8;O('wn'+bi,clamp((t-a)/.3));S('wr'+bi,'transform',`translate(${L(740,712,P(t,a,a+1.8))} ${BY[bi]}) rotate(${P(t,a,a+1.8)*720})`);comp+=P(t,a,a+1.8)/3;});
+  const c=comp*7;S('fo','width',14-c);S('fi','width',14-c);S('fi','x',652+c);S('outer','transform',`translate(${c} 0)`);S('inner','transform',`translate(${-c} 0)`);}},
+
+{d:8,n:12,t:'ตรวจให้ดี',cap:'ตรวจ 3 อย่างก่อนใช้งาน — ถ้ายังไม่ผ่าน ให้หมุนหางปลาเพิ่มทีละนิด',
+ svg:()=>{const it=['เขย่าแล้วไม่โยก','แถบตรงเป็นเส้นเดียว','โฟมยุบครึ่ง ไม่แบนสนิท'];let g='';it.forEach((s,i)=>{const y=220+i*120;g+=`<g id="ck${i}" opacity="0"><rect x="260" y="${y-45}" width="760" height="90" rx="22" fill="#fff" stroke="#2b2d42" stroke-width="4"/><text x="340" y="${y+12}" font-size="38" font-weight="800">${s}</text>${tick(960,y,'tk'+i)}</g>`;});return `<svg viewBox="0 0 1280 720">${g}</svg>`;},
+ a:(t)=>{for(let i=0;i<3;i++){O('ck'+i,clamp((t-.4-i*1.6)/.3));S('tk'+i,'transform',`translate(960 ${220+i*120}) scale(${pop(t,1-0+i*1.6+.6)})`);}}},
+
+{d:10,n:13,t:'ใช้หุ่นยนต์ได้แล้ว!',cap:'ผูกเชือกหุ่นยนต์กับของหนักในห้อง วางห่างขอบ 10 ซม. ยืนดูรอบแรก — หุ่นยนต์จะชนแถบแล้วหันกลับ ทั้งข้างในและข้างนอก',
+ svg:()=>`<svg viewBox="0 0 1280 720"><text x="640" y="180" text-anchor="middle" font-size="26" font-weight="800" fill="#8d99ae">ข้างนอก (มองจากด้านบน)</text><text x="640" y="560" text-anchor="middle" font-size="26" font-weight="800" fill="#8d99ae">ในระเบียง</text>
+  <rect x="120" y="340" width="495" height="50" fill="#bde0fe" stroke="#7fb3d5" stroke-width="3"/><rect x="665" y="340" width="495" height="50" fill="#bde0fe" stroke="#7fb3d5" stroke-width="3"/>
+  ${woodH(590,290,100,36)}<rect x="590" y="326" width="100" height="14" fill="#222"/><rect x="590" y="390" width="100" height="14" fill="#222"/>${woodH(590,404,100,36)}<rect x="633" y="290" width="14" height="190" fill="url(#metV)"/>
+  ${wing(640,470,.8)}${robot('ro',200,246,190,90,'ข้างนอก')}${robot('ri',860,396,190,90,'ข้างใน')}
+  <circle id="bo" cx="588" cy="291" r="30" fill="none" stroke="#ff8a3d" stroke-width="6" opacity="0"/><circle id="bi" cx="692" cy="441" r="30" fill="none" stroke="#ff8a3d" stroke-width="6" opacity="0"/></svg>`,
+ a:(t)=>{const bob=(a)=>{if(t<a)return 0;const b=a+1.6,c=b+.4,d=c+1.6;if(t<b)return P(t,a,b);if(t<c)return 1;if(t<d)return 1-P(t,c,d);return 0;};
+  const o=bob(.8)+bob(5), i=bob(2)+bob(6.2);S('ro','transform',`translate(${L(200,398,o)} 246)`);S('ri','transform',`translate(${L(860,694,i)} 396)`);
+  O('bo',(o>.98)?1:0);O('bi',(i>.98)?1:0);}},
+
+{d:9,n:14,t:'ถอดเก็บ',cap:'ทำย้อนกลับ แล้วเก็บไม้ไว้ในร่ม ใช้ครั้งหน้าได้อีก',
+ svg:()=>{const st=['หมุนหางปลาออก','ถอดแถบใน','ดันน็อตออกไปทางช่อง','ผู้ใหญ่ ดึงเชือก ยกแถบนอกกลับเข้ามา','เก็บไว้ในร่ม'];let g='';st.forEach((s,i)=>{const y=170+i*82;g+=`<g id="rm${i}" opacity="0"><circle cx="300" cy="${y}" r="28" fill="${i==3?'#e63946':'#3a86ff'}"/><text x="300" y="${y+11}" text-anchor="middle" font-size="30" font-weight="900" fill="#fff">${i+1}</text><text x="350" y="${y+12}" font-size="36" font-weight="800">${s}</text></g>`;});return `<svg viewBox="0 0 1280 720">${g}</svg>`;},
+ a:(t)=>{for(let i=0;i<5;i++){O('rm'+i,clamp((t-.4-i*1.3)/.3));}}},
+
+{d:6,n:'',t:'',cap:'อย่าลืม: งานบนระเบียงสูง ต้องมีผู้ใหญ่ทำด้วยเสมอ ไม่ทำตอนลมแรงหรือฝนตก',
+ svg:()=>{let s='';for(let i=0;i<9;i++){const x=180+i*115,y=170+((i*37)%90);s+=`<path id="st${i}" transform="translate(${x} ${y})" d="M0 -22 L6 -7 L22 -7 L9 3 L14 20 L0 10 L-14 20 L-9 3 L-22 -7 L-6 -7 Z" fill="${['#ff8a3d','#3a86ff','#ffd60a','#2a9d8f'][i%4]}"/>`;}
+  return `<svg viewBox="0 0 1280 720">${s}<text x="640" y="380" text-anchor="middle" font-size="96" font-weight="900">เสร็จแล้ว!</text><text x="640" y="460" text-anchor="middle" font-size="40" font-weight="700" fill="#ff8a3d">หุ่นยนต์เช็ดกระจกได้ทั้งข้างในและข้างนอก</text></svg>`;},
+ a:(t)=>{for(let i=0;i<9;i++){const x=180+i*115,y=170+((i*37)%90)+10*Math.sin(t*3+i);S('st'+i,'transform',`translate(${x} ${y}) rotate(${t*60+i*20}) scale(${pop(t,i*.15)})`);}}},
+];
+const starts=[];let acc=0;scenes.forEach(s=>{starts.push(acc);acc+=s.d;});const TOTAL=acc;window.TOTAL=TOTAL;
+let cur=-1;
+function render(t){
+  let i=scenes.length-1;for(let k=0;k<scenes.length;k++){if(t<starts[k]+scenes[k].d){i=k;break;}}
+  const sc=scenes[i], lt=t-starts[i];
+  if(i!==cur){cur=i;$('stage').innerHTML=sc.svg();$('bn').textContent=sc.n;$('title').textContent=sc.t;$('cap').textContent=sc.cap;
+    $('hdr').style.display=sc.n===''?'none':'flex';$('adult').style.display=sc.adult?'block':'none';}
+  const fin=clamp(lt/.35), fout=clamp((sc.d-lt)/.3);
+  $('stage').style.opacity=Math.min(fin,fout);$('cap').style.opacity=Math.min(fin,fout);$('hdr').style.opacity=Math.min(fin,fout);
+  $('adult').style.transform=`scale(${1+.05*Math.sin(t*6)})`;
+  sc.a(lt);
+  $('prog').style.width=(t/TOTAL*100)+'%';
+}
+window.render=render;render(0);
+</script>
+</body>
+</html>
