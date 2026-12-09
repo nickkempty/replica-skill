@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แบบขอบเทียมยึดน็อตทะลุช่อง</title>
+<style>
+  :root{--ink:#1d2430;--mute:#5b6577;--line:#d9dee7;--bg:#f6f7f9;--blue:#2f6fde;--warn:#c2410c}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Sarabun","Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+  main{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+  h1{font-size:26px;margin:0 0 4px}
+  .sub{color:var(--mute);margin:0 0 24px}
+  section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:22px}
+  h2{font-size:19px;margin:0 0 4px}
+  .cap{color:var(--mute);font-size:14px;margin:0 0 10px}
+  svg{width:100%;height:auto;display:block}
+  svg text{font-family:inherit}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+  th{background:#f1f3f6}
+  td.n{white-space:nowrap}
+  .steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+  .step{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fbfcfd}
+  .step b{display:inline-block;background:var(--blue);color:#fff;border-radius:999px;width:24px;height:24px;text-align:center;line-height:24px;font-size:13px;margin-right:6px}
+  .step p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+  .warn{border-left:4px solid var(--warn);background:#fff7ed;padding:10px 14px;border-radius:6px;font-size:14px;margin:0 0 12px}
+  .warn ul{margin:4px 0 0;padding-left:20px}
+  .note{font-size:13px;color:var(--mute);margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>แบบใหม่: ขอบเทียมยึดน็อตทะลุช่อง (ถอดได้)</h1>
+<p class="sub">ทำตามแนวคิดรูปตัว I ที่คุณร่าง คือมีตัวรับแรงด้านนอก แกนเกลียวลอดช่อง 1 ซม. และตัวขอบด้านใน ประกอบและถอดจากฝั่งระเบียงได้ทั้งหมด ไม่ต้องยื่นมือออกนอกราว และไม่ใช้กาว</p>
+
+<section>
+<h2>1. ภาพตัดมองจากด้านบน (ตอนประกอบเสร็จ)</h2>
+<p class="cap">ตัว T ด้านนอกคร่อมช่อง ท่ออะลูมิเนียมด้านในคร่อมช่อง ขันลูกบิดบีบเข้าหากันเบา ๆ ด้วยมือ ท่อเป็นขอบให้หุ่นยนต์ได้ทั้งแผ่นซ้ายและขวา (ชุดเดียวใช้ได้ 2 แผ่น) (ขยายสัดส่วน 4 เท่าเพื่อให้เห็นชัด)</p>
+<svg viewBox="0 0 900 430" role="img" aria-label="ภาพตัดด้านบนของชุดยึดทะลุช่อง">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6577"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker>
+  </defs>
+  <text x="450" y="30" text-anchor="middle" font-size="15" fill="#5b6577">ด้านนอกอาคาร</text>
+  <!-- glass -->
+  <rect x="40" y="150" width="390" height="60" fill="#cfe4f3" stroke="#8fb3cc"/>
+  <rect x="470" y="150" width="390" height="60" fill="#cfe4f3" stroke="#8fb3cc"/>
+  <text x="120" y="186" font-size="15" fill="#1d2430">กระจกแผ่นซ้าย</text>
+  <text x="700" y="186" font-size="15" fill="#1d2430">กระจกแผ่นขวา</text>
+  <!-- toggle outside -->
+  <rect x="330" y="122" width="240" height="20" rx="3" fill="#8b95a3" stroke="#5f6874"/>
+  <rect x="330" y="142" width="96" height="8" fill="#111827"/>
+  <rect x="474" y="142" width="96" height="8" fill="#111827"/>
+  <!-- rod -->
+  <rect x="438" y="142" width="24" height="232" fill="#b8c0cb" stroke="#6b7482"/>
+  <path d="M432 142 L438 150 L438 142 Z M468 142 L462 150 L462 142 Z" fill="#6b7482"/>
+  <!-- sleeve -->
+  <rect x="432" y="152" width="36" height="56" fill="#f9a8d4" opacity=".75" stroke="#db2777"/>
+  <!-- inner rubber + tube -->
+  <rect x="400" y="210" width="100" height="8" fill="#111827"/>
+  <rect x="400" y="218" width="100" height="100" fill="#d1d7df" stroke="#5f6874" stroke-width="2"/>
+  <rect x="408" y="226" width="84" height="84" fill="#fff" stroke="#9aa3ae"/>
+  <rect x="438" y="218" width="24" height="100" fill="#b8c0cb" opacity=".9"/>
+  <!-- washer + wing nut -->
+  <rect x="418" y="318" width="64" height="7" fill="#9aa3ae"/>
+  <rect x="430" y="325" width="40" height="24" rx="3" fill="#475569"/>
+  <path d="M430 330 L392 314 L392 346 L430 345 Z M470 330 L508 314 L508 346 L470 345 Z" fill="#475569"/>
+  <!-- robots -->
+  <rect x="110" y="212" width="286" height="78" rx="14" fill="#eef3fd" stroke="#2f6fde" stroke-width="3"/>
+  <text x="252" y="257" text-anchor="middle" font-size="15" font-weight="700" fill="#2f6fde">หุ่นยนต์</text>
+  <path d="M330 300 H392" stroke="#c2410c" stroke-width="3" marker-end="url(#r)"/>
+  <text x="222" y="318" font-size="13" fill="#c2410c">ชนท่อ แล้วหันกลับ</text>
+  
+  <!-- dims -->
+  <line x1="430" y1="102" x2="470" y2="102" stroke="#5f6874" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="450" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#1d2430">ช่อง 10</text>
+  <line x1="330" y1="74" x2="570" y2="74" stroke="#5f6874" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="450" y="66" text-anchor="middle" font-size="13" fill="#5b6577">ตัว T ยาว 60 มม.</text>
+  <line x1="28" y1="150" x2="28" y2="210" stroke="#5f6874" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="14" y="236" font-size="12" fill="#5b6577">t = ความหนา</text>
+  <text x="14" y="250" font-size="12" fill="#5b6577">กระจก (วัดจริง)</text>
+  <line x1="392" y1="218" x2="392" y2="290" style="display:none"/><line x1="510" y1="270" x2="510" y2="318" stroke="#5f6874" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="516" y="300" font-size="12" fill="#5b6577">สูง 25 มม.</text>
+  <!-- labels -->
+  <g font-size="13" fill="#1d2430">
+    <line x1="570" y1="128" x2="600" y2="128" stroke="#5f6874"/><text x="606" y="124" font-weight="700">① ตัว T ด้านนอก</text><text x="606" y="140" fill="#5b6577">สแตนเลส กว้าง ≤8 มม. + แกน M6</text>
+    <line x1="570" y1="146" x2="600" y2="96" stroke="#5f6874"/><text x="606" y="96" font-weight="700">② ยางรองหนา 2 มม.</text>
+    <line x1="468" y1="200" x2="560" y2="244" stroke="#db2777"/><text x="566" y="242" font-weight="700" fill="#be185d">③ ปลอกยางหุ้มแกน</text><text x="566" y="258" fill="#5b6577">กันเกลียวขูดขอบกระจก</text>
+    <line x1="500" y1="300" x2="560" y2="370" stroke="#5f6874"/><text x="566" y="368" font-weight="700">④ ท่ออะลูมิเนียม 1"×1" = ขอบให้หุ่นยนต์ชน</text>
+    <line x1="508" y1="340" x2="560" y2="400" stroke="#5f6874"/><text x="566" y="404" font-weight="700">⑤ แหวนรอง + น็อตหางปลา (ขันมือ)</text>
+  </g>
+  <text x="200" y="410" text-anchor="middle" font-size="15" fill="#5b6577">ด้านในระเบียง</text>
+</svg>
+</section>
+
+<section>
+<h2>2. วิธีใส่ตัว T จากด้านใน (หัวใจของแบบนี้)</h2>
+<p class="cap">ตัว T กว้างแค่ 8 มม. จึงลอดช่อง 10 มม. ได้ตอนตั้งแนวดิ่ง พอพ้นผิวกระจกด้านนอกแล้วหมุนแกน 90° ตัว T จะนอนคร่อมช่อง มองจากด้านในระเบียง</p>
+<svg viewBox="0 0 900 300" role="img" aria-label="ขั้นตอนใส่ตัว T สามขั้น">
+  <defs>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker>
+  </defs>
+  <!-- panel A -->
+  <g>
+    <rect x="20" y="40" width="260" height="210" rx="8" fill="#f8fafc" stroke="#d9dee7"/>
+    <rect x="30" y="60" width="110" height="180" fill="#dcecf7"/><rect x="160" y="60" width="110" height="180" fill="#dcecf7"/>
+    <rect x="144" y="90" width="12" height="120" fill="#5f6874"/>
+    <circle cx="150" cy="150" r="7" fill="#b8c0cb" stroke="#475569"/>
+    <text x="150" y="30" text-anchor="middle" font-size="15" font-weight="700" fill="#1d2430">ก. ตั้งตัว T แนวดิ่ง ดันลอดช่อง</text>
+    <text x="150" y="272" text-anchor="middle" font-size="13" fill="#5b6577">ดันจนตัว T พ้นผิวกระจกด้านนอก</text>
+  </g>
+  <!-- panel B -->
+  <g>
+    <rect x="320" y="40" width="260" height="210" rx="8" fill="#f8fafc" stroke="#d9dee7"/>
+    <rect x="330" y="60" width="110" height="180" fill="#dcecf7"/><rect x="460" y="60" width="110" height="180" fill="#dcecf7"/>
+    <rect x="390" y="144" width="120" height="12" fill="#5f6874" opacity=".35" transform="rotate(-45 450 150)"/>
+    <path d="M450 92 A58 58 0 0 1 508 150" fill="none" stroke="#c2410c" stroke-width="3" marker-end="url(#b)"/>
+    <circle cx="450" cy="150" r="7" fill="#b8c0cb" stroke="#475569"/>
+    <text x="450" y="30" text-anchor="middle" font-size="15" font-weight="700" fill="#1d2430">ข. หมุนแกน 90° (ทิศขันเข้า)</text>
+    <text x="450" y="272" text-anchor="middle" font-size="13" fill="#5b6577">ดูเส้นสีที่ปลายแกนบอกแนวตัว T</text>
+  </g>
+  <!-- panel C -->
+  <g>
+    <rect x="620" y="40" width="260" height="210" rx="8" fill="#f8fafc" stroke="#d9dee7"/>
+    <rect x="630" y="60" width="110" height="180" fill="#dcecf7"/><rect x="760" y="60" width="110" height="180" fill="#dcecf7"/>
+    <rect x="690" y="144" width="120" height="12" fill="#5f6874" stroke-dasharray="4 3" opacity=".45"/>
+    <rect x="725" y="60" width="50" height="180" fill="#d1d7df" stroke="#5f6874"/>
+    <circle cx="750" cy="150" r="13" fill="#475569"/>
+    <text x="750" y="30" text-anchor="middle" font-size="15" font-weight="700" fill="#1d2430">ค. สวมท่อ แล้วขันหางปลา</text>
+    <text x="750" y="272" text-anchor="middle" font-size="13" fill="#5b6577">ตัว T นอนคร่อมช่อง (เส้นประ = อยู่หลังกระจก)</text>
+  </g>
+</svg>
+</section>
+
+<section>
+<h2>3. มองจากด้านในระเบียง (ทั้งแผ่น)</h2>
+<p class="cap">ใช้ตัว T 3 ชุด: ห่างราวจับ ~15 ซม., กลาง, ห่างรางฐาน ~15 ซม. ทุกตัวผูกเชือกเส้นเล็กไว้กับราวจับ</p>
+<svg viewBox="0 0 900 470" role="img" aria-label="ภาพด้านหน้าทั้งแผ่น">
+  <rect x="40" y="70" width="820" height="30" rx="4" fill="#3d434c"/>
+  <text x="70" y="90" font-size="14" fill="#fff">ราวจับ</text>
+  <rect x="60" y="100" width="380" height="300" fill="#dcecf7" stroke="#8fb3cc"/>
+  <rect x="460" y="100" width="380" height="300" fill="#dcecf7" stroke="#8fb3cc"/>
+  <rect x="40" y="400" width="820" height="28" fill="#7b828c"/>
+  <text x="70" y="419" font-size="14" fill="#fff">รางฐาน</text>
+  <!-- toggles behind -->
+  <g fill="#5f6874" opacity=".4"><rect x="420" y="166" width="60" height="8"/><rect x="420" y="246" width="60" height="8"/><rect x="420" y="326" width="60" height="8"/></g>
+  <!-- tube -->
+  <rect x="425" y="102" width="50" height="296" fill="#d1d7df" stroke="#5f6874" stroke-width="2"/>
+  <g fill="#475569"><circle cx="450" cy="170" r="12"/><circle cx="450" cy="250" r="12"/><circle cx="450" cy="330" r="12"/></g>
+  <!-- lanyards -->
+  <g stroke="#b45309" stroke-width="2" fill="none"><path d="M462 170 C 520 150, 540 110, 560 98"/><path d="M462 250 C 540 210, 580 130, 600 98"/><path d="M462 330 C 560 270, 620 140, 640 98"/></g>
+  <text x="660" y="60" font-size="13" fill="#b45309">เชือกกันตกของตัว T ทุกตัว ผูกกับราวจับ</text>
+  <!-- robots -->
+  <rect x="180" y="200" width="110" height="110" rx="18" fill="#eef3fd" stroke="#2f6fde" stroke-width="3"/>
+  <text x="235" y="260" text-anchor="middle" font-size="14" font-weight="700" fill="#2f6fde">หุ่นยนต์</text>
+  <path d="M90 130 H410 V160 H90 V190 H410" fill="none" stroke="#2f6fde" stroke-width="2" stroke-dasharray="7 6" opacity=".7"/>
+  <text x="450" y="455" text-anchor="middle" font-size="14" font-weight="700" fill="#1d2430">ท่อยาว = ความสูงช่องกระจก − 3 มม.</text>
+</svg>
+</section>
+
+<section>
+<h2>4. รายการของ (ทดลอง 1 ช่อง)</h2>
+<table>
+<tr><th>#</th><th>ชิ้น</th><th>สเปก</th><th class="n">จำนวน</th><th class="n">ราคาประมาณ*</th></tr>
+<tr><td>1</td><td><b>ตัว T ด้านนอก</b> (สั่งร้านกลึง/เชื่อมสแตนเลส)</td><td>เหล็กแบนสแตนเลส 304 <b>กว้าง 8 มม.</b> × หนา 5 มม. × ยาว 60 มม. เชื่อมเกลียวตลอด M6 ยาว (t + 60) มม. ตั้งฉากตรงกลาง เจาะรู 3 มม. ที่ปลายหนึ่งไว้ผูกเชือก</td><td class="n">3</td><td class="n">300–900 บาท</td></tr>
+<tr><td>2</td><td>ท่ออะลูมิเนียมกล่อง</td><td>1"×1" (25×25 มม.) ยาว 1 ม. ตัดให้เท่าความสูงช่อง − 3 มม. เจาะรู 6.5 มม. ทะลุ 2 ด้าน 3 ตำแหน่ง</td><td class="n">1</td><td class="n">100–200 บาท</td></tr>
+<tr><td>3</td><td>น็อตหางปลาสแตนเลส M6 + แหวนรอง</td><td>หรือลูกบิดพลาสติกเกลียวใน M6 จับถนัดมือกว่า</td><td class="n">3 ชุด</td><td class="n">30–90 บาท</td></tr>
+<tr><td>4</td><td>ยางแผ่นมีกาวในตัว (EPDM/ยางฟองน้ำ)</td><td>หนา 2 มม. ติดหน้าตัว T 2 ฝั่ง และใต้ท่อตลอดแนว</td><td class="n">1 ม้วน</td><td class="n">60–150 บาท</td></tr>
+<tr><td>5</td><td>สายยางซิลิโคน</td><td>รูใน 6 มม. <b>โตนอก ≤9 มม.</b> ตัดยาวเท่าความหนากระจก</td><td class="n">30 ซม.</td><td class="n">30–60 บาท</td></tr>
+<tr><td>6</td><td>เชือกร่มเส้นเล็ก / สายเอ็น</td><td>ผูกตัว T ทุกตัวกับราวจับ</td><td class="n">3 ม.</td><td class="n">20–40 บาท</td></tr>
+<tr><td>7</td><td>ปากกาเพ้นท์ / เทปสี</td><td>ทำเส้นที่ปลายแกน บอกแนวตัว T</td><td class="n">1</td><td class="n">–</td></tr>
+<tr><td>8</td><td>เครื่องมือ</td><td>สว่าน + ดอก 6.5 มม., เลื่อยตัดเหล็ก, ตะไบ, ไม้บรรทัด/ตลับเมตร</td><td class="n">–</td><td class="n">มีอยู่แล้ว?</td></tr>
+</table>
+<p class="note">* ราคาเป็นการประมาณ ไม่ได้ตรวจกับร้านจริง ตัว T ราคาขึ้นกับร้าน · ถ้าทำเอง: ใช้เหล็กแบนกว้าง 8 มม. เจาะ+ต๊าปเกลียว M5 แทนการเชื่อม (เนื้อเหลือข้างละ ~1.5 มม. รับแรงได้น้อย ขันมือเบา ๆ เท่านั้น)</p>
+</section>
+
+<section>
+<h2>5. ขั้นตอน</h2>
+<div class="warn"><b>ก่อนเริ่มจริงที่ระเบียง</b>
+<ul>
+<li>ซ้อมบนโต๊ะก่อน: วางไม้ 2 แผ่นหนาเท่ากระจก เว้นช่อง 10 มม. ลองใส่-หมุน-ขัน-ถอด จนคล่อง</li>
+<li>ผูกเชือกที่ตัว T <b>ก่อน</b>ดันลอดช่องทุกครั้ง ถ้าหลุดมือจะได้ไม่ตกลงไป</li>
+<li>ขันด้วยมือแค่พอยางยุบเล็กน้อย ห้ามใช้ประแจ กระจกเทมเปอร์แตกได้จากแรงกดเฉพาะจุด</li>
+<li>ให้มีแค่ยางสัมผัสกระจก โลหะต้องไม่โดนกระจกหรือขอบกระจก</li>
+</ul></div>
+<div class="steps">
+  <div class="step"><b>1</b>วัด<p>ความหนากระจก t, ความกว้างช่องตลอดแนว (ต้อง ≥9.5 มม. ทุกจุด), ความสูงช่อง H</p></div>
+  <div class="step"><b>2</b>สั่ง/เตรียมตัว T<p>แกนยาว t + 60 มม. ทำเส้นสีที่ปลายแกนให้ขนานกับตัว T</p></div>
+  <div class="step"><b>3</b>เตรียมท่อ<p>ตัดยาว H − 3 มม. เจาะ 3 รูให้ตรงตำแหน่งตัว T ติดยางใต้ท่อ</p></div>
+  <div class="step"><b>4</b>ติดยาง + ปลอก<p>ยาง 2 มม. ที่หน้าตัว T สองฝั่ง สวมสายยางซิลิโคนที่แกน</p></div>
+  <div class="step"><b>5</b>ผูกเชือก<p>ผูกตัว T กับราวจับก่อนใส่ทุกครั้ง</p></div>
+  <div class="step"><b>6</b>ใส่ตัว T<p>ตั้งแนวดิ่ง ดันลอดช่องจนพ้นกระจก หมุนแกน 90° ดึงกลับให้แนบ</p></div>
+  <div class="step"><b>7</b>สวมท่อ + ขัน<p>สวมท่อเข้าแกนทั้ง 3 ใส่แหวน ขันหางปลาด้วยมือ ไล่บน-ล่าง-กลาง</p></div>
+  <div class="step"><b>8</b>ตรวจ<p>เส้นสีที่แกนต้องแนวนอน ท่อไม่โยก ช่องที่ปลายท่อกับราวจับ/รางฐาน ≤3 มม.</p></div>
+  <div class="step"><b>9</b>ทดสอบหุ่นยนต์<p>ด้านในราว เชือกนิรภัยผูกในห้อง วางห่างขอบ ≥10 ซม. ยืนดูรอบแรก</p></div>
+  <div class="step"><b>10</b>ถอด<p>คลายหางปลา ถอดท่อ หมุนแกนให้ตัว T ตั้งดิ่ง แล้วดึงกลับเข้ามา</p></div>
+</div>
+</section>
+</main>
+</body>
+</html>
