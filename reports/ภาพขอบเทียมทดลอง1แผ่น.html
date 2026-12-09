@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ภาพขอบเทียมทดลอง 1 แผ่น</title>
+<style>
+  :root{--ink:#1d2430;--mute:#5b6577;--line:#d9dee7;--bg:#f6f7f9;--blue:#2f6fde;--alu:#9aa4b2;--warn:#c2410c}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Sarabun","Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+  main{max-width:960px;margin:0 auto;padding:28px 18px 60px}
+  h1{font-size:26px;margin:0 0 4px}
+  .sub{color:var(--mute);margin:0 0 24px}
+  section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 18px 10px;margin-bottom:22px}
+  h2{font-size:19px;margin:0 0 4px}
+  .cap{color:var(--mute);font-size:14px;margin:0 0 10px}
+  svg{width:100%;height:auto;display:block}
+  svg text{font-family:inherit;fill:var(--ink)}
+  .steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;padding-bottom:8px}
+  .step{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fbfcfd}
+  .step b{display:inline-block;background:var(--blue);color:#fff;border-radius:999px;width:24px;height:24px;text-align:center;line-height:24px;font-size:13px;margin-right:6px}
+  .step p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+  .warn{border-left:4px solid var(--warn);background:#fff7ed;padding:10px 14px;border-radius:6px;font-size:14px;margin:6px 0 12px}
+</style>
+</head>
+<body>
+<main>
+<h1>ขอบเทียมสำหรับหุ่นยนต์เช็ดกระจก: ทดลอง 1 แผ่น</h1>
+<p class="sub">ใช้แผ่นที่ติดผนัง ทำที่ด้านในราว ช่องระหว่างแผ่น 1 ซม. (ภาพขยายสัดส่วนให้เห็นชัด ไม่ใช่มาตราส่วนจริง)</p>
+
+<section>
+<h2>1. มองจากด้านในระเบียง (มุมหน้า)</h2>
+<p class="cap">ราวจับเป็นขอบบน รางฐานเป็นขอบล่าง ผนังเป็นขอบซ้าย ฉากอะลูมิเนียมเป็นขอบขวาแทนช่อง</p>
+<svg viewBox="0 0 860 600" role="img" aria-label="ภาพด้านหน้าของแผ่นกระจกพร้อมฉากอะลูมิเนียม">
+  <defs>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="10" height="10" fill="#e6e8ec"/><line x1="0" y1="0" x2="0" y2="10" stroke="#c4c9d2" stroke-width="3"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6577"/></marker>
+    <marker id="arR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker>
+  </defs>
+  <!-- wall -->
+  <rect x="30" y="40" width="60" height="500" fill="url(#hatch)" stroke="#9aa1ad"/>
+  <text x="60" y="30" text-anchor="middle" font-size="15" font-weight="700">ผนัง</text>
+  <!-- glass panels -->
+  <rect x="92" y="112" width="460" height="356" fill="#dcecf7" stroke="#8fb3cc"/>
+  <rect x="572" y="112" width="220" height="356" fill="#dcecf7" stroke="#8fb3cc"/>
+  <line x1="130" y1="140" x2="190" y2="200" stroke="#fff" stroke-width="6" opacity=".7"/>
+  <line x1="600" y1="140" x2="650" y2="190" stroke="#fff" stroke-width="6" opacity=".7"/>
+  <!-- gap -->
+  <rect x="552" y="112" width="20" height="356" fill="#ffffff"/>
+  <!-- handrail -->
+  <rect x="88" y="78" width="720" height="34" rx="4" fill="#3d434c"/>
+  <text x="660" y="100" fill="#fff" font-size="14" style="fill:#fff">ราวจับ = ขอบบน</text>
+  <!-- base -->
+  <rect x="88" y="468" width="720" height="34" rx="2" fill="#7b828c"/>
+  <text x="660" y="490" font-size="14" style="fill:#fff">รางฐาน = ขอบล่าง</text>
+  <rect x="20" y="502" width="820" height="40" fill="#cfd3d9"/>
+  <text x="430" y="528" text-anchor="middle" font-size="14" fill="#4b5563">พื้นระเบียง</text>
+  <!-- painter tape -->
+  <rect x="508" y="114" width="40" height="352" fill="#3b82f6" opacity=".55"/>
+  <!-- angle (front view): flat leg + standing leg -->
+  <rect x="512" y="115" width="32" height="350" fill="#c7ced8" stroke="#7c8696"/>
+  <rect x="512" y="115" width="9" height="350" fill="#7c8696"/>
+  <!-- tie -->
+  <path d="M528 116 C 528 96, 540 92, 548 80" fill="none" stroke="#b45309" stroke-width="3"/>
+  <circle cx="548" cy="80" r="4" fill="#b45309"/>
+  <!-- robot -->
+  <g>
+    <rect x="250" y="240" width="110" height="110" rx="18" fill="#f1f3f6" stroke="#2f6fde" stroke-width="3"/>
+    <rect x="270" y="260" width="70" height="70" rx="10" fill="none" stroke="#2f6fde" stroke-dasharray="4 4"/>
+    <text x="305" y="300" text-anchor="middle" font-size="15" font-weight="700" fill="#2f6fde" style="fill:#2f6fde">หุ่นยนต์</text>
+  </g>
+  <!-- path -->
+  <path d="M120 140 H500 V180 H120 V220 H500 V260" fill="none" stroke="#2f6fde" stroke-width="2" stroke-dasharray="7 6" opacity=".7"/>
+  <!-- bump arrow -->
+  <path d="M440 380 H505" stroke="#c2410c" stroke-width="3" marker-end="url(#arR)"/>
+  <text x="372" y="408" font-size="14" fill="#c2410c" style="fill:#c2410c">ชนฉาก แล้วหันกลับ</text>
+  <!-- 10 cm marker -->
+  <line x1="92" y1="365" x2="250" y2="365" stroke="#5b6577" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  <text x="171" y="385" text-anchor="middle" font-size="13" fill="#5b6577">วางห่างขอบ ≥10 ซม.</text>
+  <!-- H dimension -->
+  <line x1="820" y1="112" x2="820" y2="468" stroke="#5b6577" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  <text x="826" y="296" font-size="15" font-weight="700">H</text>
+  <!-- labels with leaders -->
+  <line x1="562" y1="560" x2="562" y2="470" stroke="#5b6577"/>
+  <text x="562" y="578" text-anchor="middle" font-size="14" font-weight="700">ช่อง 1 ซม.</text>
+  <line x1="528" y1="230" x2="640" y2="230" stroke="#5b6577"/>
+  <text x="646" y="226" font-size="14" font-weight="700">ฉากอะลูมิเนียม</text>
+  <text x="646" y="244" font-size="12" fill="#5b6577">ยาว H − 2–3 มม.</text>
+  <line x1="530" y1="320" x2="640" y2="320" stroke="#5b6577"/>
+  <text x="646" y="316" font-size="14" font-weight="700" fill="#2563eb" style="fill:#2563eb">เทปรองพื้น (3M 2090)</text>
+  <text x="646" y="334" font-size="12" fill="#5b6577">ห่างขอบกระจก 3–5 มม.</text>
+  <text x="560" y="72" font-size="13" fill="#b45309" style="fill:#b45309">เชือกผูกกับราวจับ</text>
+  <!-- corner gap callouts -->
+  <circle cx="528" cy="114" r="14" fill="none" stroke="#c2410c" stroke-width="2"/>
+  <circle cx="528" cy="466" r="14" fill="none" stroke="#c2410c" stroke-width="2"/>
+  <text x="300" y="452" font-size="13" fill="#c2410c" style="fill:#c2410c">มุมบน/ล่าง ห่างไม่เกิน 3 มม.</text>
+</svg>
+</section>
+
+<section>
+<h2>2. ภาพตัดมองจากด้านบน (ขยายตรงช่อง)</h2>
+<p class="cap">ขาราบหันไปทางช่อง ขาตั้งหันเข้ากลางแผ่น หุ่นยนต์จะชนขาตั้งก่อนถึงช่อง ลมจึงไม่รั่ว</p>
+<svg viewBox="0 0 860 380" role="img" aria-label="ภาพตัดด้านบนแสดงฉากอะลูมิเนียมบนกระจก">
+  <defs>
+    <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6577"/></marker>
+  </defs>
+  <text x="430" y="36" text-anchor="middle" font-size="15" fill="#5b6577">ด้านนอกอาคาร (อากาศ)</text>
+  <!-- glass -->
+  <rect x="30" y="80" width="520" height="44" fill="#cfe4f3" stroke="#8fb3cc"/>
+  <rect x="610" y="80" width="230" height="44" fill="#cfe4f3" stroke="#8fb3cc"/>
+  <text x="200" y="108" font-size="15">กระจกแผ่นทดลอง</text>
+  <text x="660" y="108" font-size="15">แผ่นถัดไป</text>
+  <!-- gap -->
+  <line x1="550" y1="60" x2="610" y2="60" stroke="#5b6577" marker-start="url(#a2)" marker-end="url(#a2)"/>
+  <text x="580" y="54" text-anchor="middle" font-size="14" font-weight="700">ช่อง 1 ซม.</text>
+  <!-- painter tape -->
+  <rect x="380" y="124" width="160" height="6" fill="#3b82f6"/>
+  <!-- foam -->
+  <rect x="386" y="130" width="148" height="8" fill="#facc15"/>
+  <!-- angle -->
+  <rect x="384" y="138" width="152" height="12" fill="#aab3bf" stroke="#6b7482"/>
+  <rect x="384" y="138" width="14" height="92" fill="#aab3bf" stroke="#6b7482"/>
+  <!-- robot -->
+  <rect x="110" y="126" width="268" height="72" rx="14" fill="#f1f3f6" stroke="#2f6fde" stroke-width="3"/>
+  <rect x="140" y="124" width="200" height="6" fill="#2f6fde" opacity=".5"/>
+  <text x="244" y="170" text-anchor="middle" font-size="15" font-weight="700" fill="#2f6fde" style="fill:#2f6fde">หุ่นยนต์ (ดูดติดกระจก)</text>
+  <!-- leg height -->
+  <line x1="412" y1="150" x2="412" y2="230" stroke="#5b6577" marker-start="url(#a2)" marker-end="url(#a2)"/>
+  <text x="420" y="198" font-size="13" fill="#5b6577">ขาตั้งสูง 15–20 มม.</text>
+  <text x="420" y="214" font-size="12" fill="#5b6577">(คู่มือกำหนด ≥5 มม.)</text>
+  <!-- distance leg to gap -->
+  <line x1="398" y1="262" x2="550" y2="262" stroke="#5b6577" marker-start="url(#a2)" marker-end="url(#a2)"/>
+  <text x="474" y="282" text-anchor="middle" font-size="13" fill="#5b6577">ประมาณ 2 ซม. (หุ่นยนต์ไม่ถึงช่อง)</text>
+  <!-- legends -->
+  <g font-size="13">
+    <rect x="560" y="150" width="16" height="8" fill="#3b82f6"/><text x="584" y="158">เทปรองพื้นลอกได้ (ติดกระจก)</text>
+    <rect x="560" y="172" width="16" height="8" fill="#facc15"/><text x="584" y="180">เทปโฟมกาวสองหน้า</text>
+    <rect x="560" y="194" width="16" height="8" fill="#aab3bf" stroke="#6b7482"/><text x="584" y="202">ฉากอะลูมิเนียม รูปตัว L</text>
+  </g>
+  <text x="430" y="340" text-anchor="middle" font-size="15" fill="#5b6577">ด้านในระเบียง (ฝั่งที่ทดลอง)</text>
+</svg>
+</section>
+
+<section>
+<h2>3. ขั้นตอนโดยย่อ</h2>
+<div class="warn">ผูกเชือกนิรภัยของเครื่องกับจุดยึดในห้องทุกครั้ง และยืนดูตลอดรอบแรก ถอดขอบเทียมภายในวันเดียวกัน</div>
+<div class="steps">
+  <div class="step"><b>0</b>วัด H และ W<p>H: จากรางฐานถึงใต้ราวจับ / W: ต้องกว้างไม่น้อยกว่า 40 ซม.</p></div>
+  <div class="step"><b>1</b>ตัดฉาก<p>ยาว H − 2–3 มม. ลบคมที่ปลาย</p></div>
+  <div class="step"><b>2</b>ทำความสะอาด<p>เช็ดแนวกว้าง 5 ซม. ด้วยแอลกอฮอล์</p></div>
+  <div class="step"><b>3</b>ติดเทปรองพื้น<p>แนวตั้ง ห่างขอบ 3–5 มม.</p></div>
+  <div class="step"><b>4</b>ติดฉาก<p>เทปโฟมที่ขาราบ ขาตั้งหันเข้ากลางแผ่น</p></div>
+  <div class="step"><b>5</b>ผูกกันหลุด<p>ผูกปลายบนกับราวจับ</p></div>
+  <div class="step"><b>6</b>ทดสอบแรงดัน<p>ฉากต้องไม่ขยับ ช่องที่มุมไม่เกิน 3 มม.</p></div>
+  <div class="step"><b>7</b>เปิดเครื่อง<p>กลางแผ่น ห่างทุกขอบ ≥10 ซม.</p></div>
+  <div class="step"><b>8</b>ประเมินผล<p>ชนแล้วหันกลับ = ผ่าน / ไต่ข้าม = ใช้ฉากสูงขึ้น</p></div>
+  <div class="step"><b>9</b>ถอด<p>แกะฉาก แล้วลอกเทปช้า ๆ ทำมุม 45°</p></div>
+</div>
+</section>
+</main>
+</body>
+</html>
