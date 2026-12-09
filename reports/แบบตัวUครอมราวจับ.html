@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แบบตัว U ครอมราวจับ</title>
+<style>
+  :root{--ink:#1d2430;--mute:#5b6577;--line:#d9dee7;--bg:#f6f7f9;--blue:#2f6fde;--warn:#c2410c}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Sarabun","Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+  main{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+  h1{font-size:26px;margin:0 0 4px}
+  .sub{color:var(--mute);margin:0 0 24px}
+  section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:22px}
+  h2{font-size:19px;margin:0 0 4px}
+  .cap{color:var(--mute);font-size:14px;margin:0 0 10px}
+  svg{width:100%;height:auto;display:block}
+  svg text{font-family:inherit}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+  th{background:#f1f3f6}
+  .n{white-space:nowrap}
+  .steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+  .step{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fbfcfd}
+  .step b{display:inline-block;background:var(--blue);color:#fff;border-radius:999px;width:24px;height:24px;text-align:center;line-height:24px;font-size:13px;margin-right:6px}
+  .step p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+  .warn{border-left:4px solid var(--warn);background:#fff7ed;padding:10px 14px;border-radius:6px;font-size:14px;margin:0 0 12px}
+  .warn ul{margin:4px 0 0;padding-left:20px}
+  .note{font-size:13px;color:var(--mute);margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>แบบใหม่: ตัว U ครอมราวจับ (สวมจากบนลงล่าง)</h1>
+<p class="sub">สวมเหมือนพาดผ้าขนหนูบนราว ขาข้างนอกกับขาข้างในเป็นขอบให้หุ่นยนต์ทั้งสองด้าน แล้วบิดลูกบิดจากด้านใน 2 จุด (กลาง + ล่าง) ให้ขาแนบกระจก</p>
+
+<section>
+<h2>1. ภาพตัดด้านข้างตรงช่อง</h2>
+<p class="cap">ภาพขยายสัดส่วนความหนาเพื่อให้เห็นชัด ความสูงจริงประมาณ 1 เมตร</p>
+<svg viewBox="0 0 900 640" role="img" aria-label="ภาพตัดด้านข้างของแบบตัว U ครอมราวจับ">
+  <defs>
+    <pattern id="wd" width="14" height="60" patternUnits="userSpaceOnUse"><rect width="14" height="60" fill="#e0a96d"/><path d="M4 0 Q1 15 4 30 T4 60 M10 0 Q13 20 10 40 T10 60" stroke="#c08048" stroke-width="1.5" fill="none"/></pattern>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6577"/></marker>
+  </defs>
+  <text x="230" y="40" text-anchor="middle" font-size="16" font-weight="700" fill="#5b6577">← ข้างนอก</text>
+  <text x="680" y="40" text-anchor="middle" font-size="16" font-weight="700" fill="#5b6577">ในระเบียง →</text>
+  <rect x="360" y="590" width="440" height="24" fill="#cfd3d9"/>
+  <rect x="425" y="560" width="70" height="32" fill="#7b828c"/>
+  <!-- glass (behind, at gap) -->
+  <rect x="445" y="130" width="30" height="432" fill="#cfe4f3" opacity=".6" stroke="#8fb3cc" stroke-dasharray="5 4"/>
+  <!-- handrail -->
+  <rect x="418" y="96" width="84" height="38" rx="6" fill="#3d434c"/>
+  <text x="460" y="121" text-anchor="middle" font-size="13" fill="#fff">ราวจับ</text>
+  <!-- U strap -->
+  <path d="M407 168 V86 Q407 76 417 76 H503 Q513 76 513 86 V168" fill="none" stroke="#6b7482" stroke-width="7" stroke-linejoin="round"/>
+  <!-- packers -->
+  <rect x="410" y="140" width="9" height="28" fill="#b08968"/><rect x="501" y="140" width="9" height="28" fill="#b08968"/>
+  <!-- legs -->
+  <rect x="415" y="140" width="24" height="415" rx="3" fill="url(#wd)" stroke="#a0662f" stroke-width="2"/>
+  <rect x="439" y="140" width="6" height="415" fill="#111827"/>
+  <rect x="475" y="140" width="6" height="415" fill="#111827"/>
+  <rect x="481" y="140" width="24" height="415" rx="3" fill="url(#wd)" stroke="#a0662f" stroke-width="2"/>
+  <!-- screws strap to legs -->
+  <circle cx="427" cy="155" r="3" fill="#333"/><circle cx="493" cy="155" r="3" fill="#333"/>
+  <!-- lock bolts -->
+  <g>
+    <rect x="408" y="374" width="10" height="16" fill="#6b7482"/>
+    <rect x="418" y="377" width="112" height="10" fill="#9aa3ae" stroke="#5f6874"/>
+    <rect x="505" y="366" width="10" height="32" fill="#9aa3ae"/>
+    <path d="M515 370 L548 360 L548 404 L515 394 Z" fill="#334155"/>
+    <rect x="408" y="504" width="10" height="16" fill="#6b7482"/>
+    <rect x="418" y="507" width="112" height="10" fill="#9aa3ae" stroke="#5f6874"/>
+    <rect x="505" y="496" width="10" height="32" fill="#9aa3ae"/>
+    <path d="M515 500 L548 490 L548 534 L515 524 Z" fill="#334155"/>
+  </g>
+  <!-- tether -->
+  <path d="M460 76 C 520 20, 700 40, 760 150" fill="none" stroke="#b45309" stroke-width="2.5" stroke-dasharray="7 5"/>
+  <rect x="740" y="150" width="44" height="44" fill="#e5e7eb" stroke="#9aa3ae"/>
+  <text x="762" y="212" text-anchor="middle" font-size="12" fill="#b45309">จุดยึดในห้อง</text>
+  <!-- labels -->
+  <g font-size="13" fill="#1d2430">
+    <line x1="513" y1="90" x2="600" y2="70" stroke="#5f6874"/><text x="606" y="68" font-weight="700">① สายรัดตัว U (อะลูมิเนียมแบน 25×3)</text><text x="606" y="84" fill="#5b6577">ดัดให้ครอมราวจับพอดี</text>
+    <line x1="510" y1="154" x2="600" y2="120" stroke="#5f6874"/><text x="606" y="118" font-weight="700">② ไม้หนุน (ถ้าราวจับกว้างกว่าขา)</text>
+    <line x1="415" y1="300" x2="330" y2="300" stroke="#5f6874"/><text x="322" y="296" text-anchor="end" font-weight="700">③ ขาข้างนอก</text><text x="322" y="312" text-anchor="end" fill="#5b6577">ไม้ระแนง 1"×½" + โฟม</text>
+    <line x1="505" y1="300" x2="600" y2="270" stroke="#5f6874"/><text x="606" y="268" font-weight="700">④ ขาข้างใน</text><text x="606" y="284" fill="#5b6577">ไม้ระแนง 1"×½" + โฟม</text>
+    <line x1="413" y1="382" x2="330" y2="420" stroke="#5f6874"/><text x="322" y="424" text-anchor="end" font-weight="700">⑤ T-nut ฝังในขาข้างนอก</text>
+    <line x1="548" y1="382" x2="600" y2="382" stroke="#5f6874"/><text x="606" y="378" font-weight="700">⑥ ลูกบิด M6 (บิดจากด้านใน)</text><text x="606" y="394" fill="#5b6577">จุดกลาง</text>
+    <line x1="548" y1="512" x2="600" y2="512" stroke="#5f6874"/><text x="606" y="508" font-weight="700">⑥ ลูกบิด M6</text><text x="606" y="524" fill="#5b6577">จุดล่าง (~8 ซม. เหนือรางฐาน)</text>
+    <text x="620" y="160" fill="#b45309" font-size="12">เชือกกันตก</text>
+  </g>
+</svg>
+</section>
+
+<section>
+<h2>2. ทำไมแบบนี้ง่ายกว่าตัว H เดิม</h2>
+<table>
+<tr><th></th><th>ตัว H (แบบเดิม)</th><th>ตัว U ครอมราวจับ (แบบใหม่)</th></tr>
+<tr><td>วิธีใส่</td><td>หย่อนแถบนอก แล้วดึงหมุด 3 ตัวลอดช่อง</td><td><b>ยกขึ้นแล้วสวมครอมราวจับลงมา</b> ขาทั้งสองตกลงเข้าที่เอง</td></tr>
+<tr><td>จุดล็อก</td><td>3 จุด</td><td><b>2 จุด</b> (กลาง + ล่าง) ด้านบนสายรัด U ล็อกไว้แล้ว</td></tr>
+<tr><td>ถ้าน็อตคลาย</td><td>ตะขอ/เชือกรับไว้</td><td><b>ทั้งชุดยังห้อยอยู่บนราวจับ</b> ไม่ตกลงไป</td></tr>
+<tr><td>สิ่งที่ต้องรู้เพิ่ม</td><td>ความหนากระจก</td><td>ความหนากระจก + <b>ขนาดราวจับ</b> (ความกว้าง ความสูง)</td></tr>
+</table>
+</section>
+
+<section>
+<h2>3. ขั้นตอนใช้งาน</h2>
+<div class="warn"><b>ความปลอดภัย</b>
+<ul>
+<li>ผูกเชือกกันตกที่สายรัด U กับจุดยึดในห้อง <b>ก่อน</b>ยกขึ้นทุกครั้ง</li>
+<li>ยืนบนพื้นระเบียง ห้ามปีน · ไม่ทำตอนลมแรงหรือฝนตก · บิดลูกบิดด้วยมือ ห้ามใช้ประแจ</li>
+</ul></div>
+<div class="steps">
+  <div class="step"><b>1</b>ผูกเชือก<p>ผูกเชือกกันตกที่สายรัด U โยงเข้าจุดยึดในห้อง</p></div>
+  <div class="step"><b>2</b>ยกสวม<p>ยกทั้งชุดขึ้น ให้ขาข้างนอกข้ามราวออกไป แล้วสวมครอมราวจับลงมาตรงแนวช่อง</p></div>
+  <div class="step"><b>3</b>จัดแนว<p>เลื่อนซ้าย-ขวาจนรูลูกบิดตรงกับช่อง 1 ซม. (มองผ่านรูขาข้างในเห็นช่อง)</p></div>
+  <div class="step"><b>4</b>บิดล็อก<p>สอดลูกบิดจากด้านใน ลอดช่อง เข้า T-nut ขาข้างนอก บิดจุดล่าง แล้วจุดกลาง จนโฟมยุบครึ่งหนึ่ง</p></div>
+  <div class="step"><b>5</b>ใช้หุ่นยนต์<p>ทั้งด้านในและด้านนอก วางห่างขอบ ≥10 ซม. เชือกนิรภัยหุ่นยนต์ผูกในห้อง</p></div>
+  <div class="step"><b>6</b>ถอด<p>คลายลูกบิดออก แล้วยกทั้งชุดขึ้นจากราวจับกลับเข้ามา</p></div>
+</div>
+</section>
+
+<section>
+<h2>4. รายการของ (งบประหยัด, 1 ช่อง)</h2>
+<table>
+<tr><th>ของ</th><th>สเปก</th><th class="n">จำนวน</th><th class="n">ราคาประมาณ*</th></tr>
+<tr><td>ไม้ระแนงสน</td><td>1"×½" ยาว 1 ม.+ (ขา 2 เส้น)</td><td class="n">2</td><td class="n">40–100</td></tr>
+<tr><td>อะลูมิเนียมเส้นแบน</td><td>25×3 มม. ยาว ~40 ซม. ดัดเป็นตัว U ด้วยปากกาจับ/มือ</td><td class="n">1</td><td class="n">40–100</td></tr>
+<tr><td>T-nut (ทีนัท) M6</td><td>ตอกฝังในขาข้างนอก ด้านที่ไม่ชนกระจก</td><td class="n">2</td><td class="n">10–30</td></tr>
+<tr><td>ลูกบิดตัวผู้ M6 (ลูกบิดมีเกลียวยื่น)</td><td>เกลียวยาว ≥ t + 45 มม. หรือใช้สกรู M6 ยาว + น็อตหางปลาล็อกเป็นหัวจับ</td><td class="n">2</td><td class="n">40–100</td></tr>
+<tr><td>SCG Noise Zeal</td><td>20×8 มม. แปะหน้าขาทั้งสองที่ชนกระจก</td><td class="n">1 กล่อง</td><td class="n">150–250</td></tr>
+<tr><td>สกรูไม้ + เศษไม้หนุน</td><td>ยึดสายรัด U กับหัวขา 2 ข้าง</td><td class="n">4</td><td class="n">มีอยู่แล้ว</td></tr>
+<tr><td>เชือกร่ม, เทปพันสายไฟ (พันเกลียวตรงช่อง)</td><td>–</td><td class="n">–</td><td class="n">มีอยู่แล้ว</td></tr>
+</table>
+<p class="note">* ประมาณการ ยังไม่ได้ตรวจกับร้าน · รวมประมาณ 280–580 บาท</p>
+</section>
+</main>
+</body>
+</html>
