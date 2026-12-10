@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>U-GUARD installation animation</title>
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0E1A2B;font-family:"Inter","Helvetica Neue","Liberation Sans","DejaVu Sans",Arial,sans-serif}
+  svg{position:absolute;inset:0;width:1920px;height:1080px}
+  .layer{position:absolute;inset:0;opacity:0}
+  svg text{font-family:inherit}
+  #cap{position:absolute;left:64px;top:44px;display:flex;align-items:stretch;border-radius:22px;overflow:hidden;box-shadow:0 20px 50px rgba(14,26,43,.35);opacity:0}
+  #capN{background:#F2A541;color:#0E1A2B;font-weight:900;font-size:30px;letter-spacing:.08em;padding:22px 30px;display:flex;align-items:center}
+  #capB{background:rgba(14,26,43,.94);color:#F6F4EF;padding:16px 32px}
+  #capT{font-size:40px;font-weight:800;line-height:1.15}
+  #capS{font-size:26px;color:#B9C6D6;margin-top:6px}
+  .card{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#F6F4EF;background:radial-gradient(1200px 800px at 70% 30%,#1D3557 0%,#0E1A2B 62%)}
+  .logo{font-size:170px;font-weight:900;letter-spacing:-.03em;line-height:1}
+  .logo i{font-style:normal;color:#F2A541}
+  .kick{font-size:30px;font-weight:800;letter-spacing:.2em;color:#F2A541;text-transform:uppercase;margin-bottom:18px}
+  .sub{font-size:40px;color:#B9C6D6;margin-top:22px}
+  .fine{font-size:24px;color:#8C9AB0;margin-top:60px}
+  #bar{position:absolute;left:0;top:0;height:6px;background:linear-gradient(90deg,#F2A541,#5BB8E8)}
+  #checks{position:absolute;right:90px;top:120px;display:flex;flex-direction:column;gap:18px;opacity:0}
+  .ck{display:flex;align-items:center;gap:18px;background:rgba(255,255,255,.95);border-radius:18px;padding:16px 26px;font-size:32px;font-weight:800;color:#0E1A2B;box-shadow:0 14px 30px rgba(14,26,43,.18)}
+  .ck b{width:44px;height:44px;border-radius:50%;background:#2A9D8F;display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FD3F2"/><stop offset=".7" stop-color="#E6F4FC"/><stop offset="1" stop-color="#F4FAFD"/></linearGradient>
+  <linearGradient id="wood" x1="0" x2="1"><stop offset="0" stop-color="#B9783E"/><stop offset=".45" stop-color="#ECBB80"/><stop offset="1" stop-color="#B9783E"/></linearGradient>
+  <linearGradient id="woodH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ECBB80"/><stop offset="1" stop-color="#B9783E"/></linearGradient>
+  <linearGradient id="metal" x1="0" x2="1"><stop offset="0" stop-color="#7F8A99"/><stop offset=".5" stop-color="#F1F4F8"/><stop offset="1" stop-color="#7F8A99"/></linearGradient>
+  <linearGradient id="rail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5B6472"/><stop offset="1" stop-color="#262C36"/></linearGradient>
+  <linearGradient id="glassV" x1="0" x2="1"><stop offset="0" stop-color="#9ED6F5" stop-opacity=".75"/><stop offset=".5" stop-color="#E3F4FD" stop-opacity=".9"/><stop offset="1" stop-color="#9ED6F5" stop-opacity=".75"/></linearGradient>
+  <linearGradient id="glassF" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#BFE5FA" stop-opacity=".75"/><stop offset=".5" stop-color="#DDF2FD" stop-opacity=".55"/><stop offset="1" stop-color="#A9DAF6" stop-opacity=".75"/></linearGradient>
+  <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D8CBBB"/><stop offset="1" stop-color="#BFAF9C"/></linearGradient>
+  <linearGradient id="knob" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD08A"/><stop offset="1" stop-color="#D88A1E"/></linearGradient>
+  <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#0E1A2B" flood-opacity=".28"/></filter>
+  <filter id="shs" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#0E1A2B" flood-opacity=".3"/></filter>
+</defs></svg>
+
+<!-- SIDE VIEW -->
+<svg id="side" class="layer" viewBox="0 0 1920 1080">
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <g fill="#C9DDEA">
+    <rect x="40" y="610" width="120" height="470"/><rect x="180" y="540" width="90" height="540"/><rect x="290" y="660" width="150" height="420"/>
+    <rect x="460" y="580" width="110" height="500"/><rect x="590" y="690" width="140" height="390"/><rect x="740" y="630" width="70" height="450"/>
+  </g>
+  <g fill="#B5CDDD"><rect x="100" y="760" width="160" height="320"/><rect x="380" y="740" width="130" height="340"/><rect x="620" y="790" width="150" height="290"/></g>
+  <text x="420" y="330" text-anchor="middle" font-size="34" font-weight="900" fill="#5B7A93" letter-spacing="6">OUTSIDE</text>
+  <text x="420" y="375" text-anchor="middle" font-size="24" font-weight="700" fill="#5B7A93">30+ floors up</text>
+  <!-- balcony slab -->
+  <rect x="830" y="980" width="1090" height="100" fill="url(#floor)"/>
+  <rect x="830" y="980" width="1090" height="8" fill="#A8977F"/>
+  <rect x="820" y="980" width="14" height="100" fill="#9C8A73"/>
+  <!-- interior door -->
+  <rect x="1790" y="260" width="130" height="720" fill="#3B4252"/><rect x="1810" y="285" width="110" height="680" fill="#CFE6F5" opacity=".7"/>
+  <!-- anchor planter -->
+  <g filter="url(#sh)"><path d="M1590 880 H1720 L1705 980 H1605 Z" fill="#7F5539"/><rect x="1580" y="866" width="150" height="22" rx="6" fill="#9C6644"/></g>
+  <path d="M1655 866 C1630 800 1600 760 1620 700 M1655 866 C1670 790 1700 760 1690 690 M1655 866 C1650 800 1660 740 1655 680" stroke="#2A9D8F" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <text x="1655" y="1030" text-anchor="middle" font-size="22" font-weight="800" fill="#5B4636">Heavy anchor</text>
+  <!-- glass & rail -->
+  <rect x="845" y="950" width="70" height="32" fill="#8D97A5"/>
+  <rect x="872" y="575" width="16" height="377" fill="url(#glassV)" stroke="#86BCDC"/>
+  <rect x="842" y="539" width="76" height="36" rx="8" fill="url(#rail)"/>
+  <path id="cord" fill="none" stroke="#E85D75" stroke-width="5" stroke-linecap="round"/>
+  <g id="farP"></g>
+  <g id="dev"></g>
+  <g id="nearP"></g>
+  <g id="knobs"></g>
+  <g id="fx"></g>
+</svg>
+
+<!-- FRONT VIEW (line up) -->
+<svg id="front" class="layer" viewBox="0 0 1920 1080">
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <g fill="#C9DDEA" opacity=".8"><rect x="200" y="520" width="140" height="560"/><rect x="380" y="460" width="100" height="620"/><rect x="1300" y="500" width="160" height="580"/><rect x="1500" y="560" width="120" height="520"/></g>
+  <text x="960" y="1000" text-anchor="middle" font-size="30" font-weight="900" fill="#5B7A93" letter-spacing="5">SEEN FROM THE BALCONY</text>
+  <rect x="300" y="200" width="640" height="660" fill="url(#glassF)" stroke="#86BCDC" stroke-width="3"/>
+  <rect x="980" y="200" width="640" height="660" fill="url(#glassF)" stroke="#86BCDC" stroke-width="3"/>
+  <rect x="940" y="200" width="40" height="660" fill="#E9F5FC" opacity=".4"/>
+  <rect x="270" y="858" width="1380" height="40" fill="#8D97A5"/>
+  <rect x="260" y="160" width="1400" height="44" rx="10" fill="url(#rail)"/>
+  <g id="fdev" filter="url(#sh)">
+    <rect x="-46" y="150" width="92" height="64" rx="12" fill="url(#metal)"/>
+    <rect x="-34" y="204" width="68" height="650" rx="8" fill="url(#wood)"/>
+  </g>
+  <clipPath id="c1"><circle id="c1c" r="22"/></clipPath>
+  <clipPath id="c2"><circle id="c2c" r="22"/></clipPath>
+  <circle id="h1" r="22" fill="#D7EEFB" stroke="#7F5539" stroke-width="4"/>
+  <circle id="h2" r="22" fill="#D7EEFB" stroke="#7F5539" stroke-width="4"/>
+  <rect x="948" y="400" width="24" height="480" fill="#1D2433" clip-path="url(#c1)"/>
+  <rect x="948" y="400" width="24" height="480" fill="#1D2433" clip-path="url(#c2)"/>
+  <g id="slideArrow"><path d="M1180 620 H1060" stroke="#F2A541" stroke-width="10" stroke-linecap="round"/><path d="M1060 598 L1024 620 L1060 642 Z" fill="#F2A541"/><text x="1200" y="630" font-size="30" font-weight="800" fill="#0E1A2B">slide sideways</text></g>
+  <g id="mag" opacity="0"><circle cx="960" cy="790" r="66" fill="none" stroke="#2A9D8F" stroke-width="8"/><g transform="translate(1080 760)"><circle r="30" fill="#2A9D8F"/><path d="M-13 0 L-4 10 L14 -11" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><text x="1124" y="770" font-size="30" font-weight="800" fill="#0E1A2B">Gap visible through the hole</text></g>
+</svg>
+
+<!-- TOP VIEW robots -->
+<svg id="top" class="layer" viewBox="0 0 1920 1080">
+  <rect width="1920" height="1080" fill="#F6F4EF"/>
+  <text x="960" y="250" text-anchor="middle" font-size="30" font-weight="900" fill="#5B6577" letter-spacing="5">OUTSIDE</text>
+  <text x="960" y="860" text-anchor="middle" font-size="30" font-weight="900" fill="#5B6577" letter-spacing="5">BALCONY</text>
+  <text x="1880" y="80" text-anchor="end" font-size="22" font-weight="700" fill="#8C9AB0">top view</text>
+  <rect x="120" y="510" width="805" height="60" fill="url(#glassF)" stroke="#86BCDC" stroke-width="3"/>
+  <rect x="995" y="510" width="805" height="60" fill="url(#glassF)" stroke="#86BCDC" stroke-width="3"/>
+  <g filter="url(#sh)">
+    <rect x="890" y="430" width="140" height="64" rx="8" fill="url(#woodH)"/><rect x="890" y="494" width="140" height="16" fill="#111827"/>
+    <rect x="890" y="570" width="140" height="16" fill="#111827"/><rect x="890" y="586" width="140" height="64" rx="8" fill="url(#woodH)"/>
+  </g>
+  <rect x="952" y="494" width="16" height="190" fill="url(#metal)"/>
+  <rect x="930" y="670" width="60" height="44" rx="10" fill="url(#knob)"/>
+  <g id="rO" filter="url(#sh)"><rect x="0" y="0" width="380" height="120" rx="32" fill="#FBFBF8" stroke="#5BB8E8" stroke-width="6"/><circle cx="190" cy="48" r="18" fill="#0E1A2B"/><text x="190" y="98" text-anchor="middle" font-size="26" font-weight="800" fill="#0E1A2B">outside robot</text></g>
+  <g id="rI" filter="url(#sh)"><rect x="0" y="0" width="380" height="120" rx="32" fill="#FBFBF8" stroke="#5BB8E8" stroke-width="6"/><circle cx="190" cy="48" r="18" fill="#0E1A2B"/><text x="190" y="98" text-anchor="middle" font-size="26" font-weight="800" fill="#0E1A2B">inside robot</text></g>
+  <circle id="bO" cx="888" cy="462" r="40" fill="none" stroke="#F2A541" stroke-width="7" opacity="0"/>
+  <circle id="bI" cx="1032" cy="618" r="40" fill="none" stroke="#F2A541" stroke-width="7" opacity="0"/>
+</svg>
+
+<div id="title" class="layer card"><div class="kick">Installation guide</div><div class="logo">U<i>-</i>GUARD</div><div class="sub">Fit it in under two minutes. No tools.</div></div>
+<div id="end" class="layer card"><div class="kick">Installed</div><div class="logo" style="font-size:120px">Clean <i>both</i> sides.</div><div class="sub">Unscrew two knobs and lift it off when you’re done.</div><div class="fine">Concept design — not a tested product. Always tether the rail and the robot indoors. Never lean over the railing.</div></div>
+
+<div id="checks"><div class="ck" id="ck1"><b><svg viewBox="0 0 44 44" width="44" height="44" style="position:static"><path d="M11 22 L19 30 L33 14" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></b>No wobble</div><div class="ck" id="ck2"><b><svg viewBox="0 0 44 44" width="44" height="44" style="position:static"><path d="M11 22 L19 30 L33 14" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></b>Legs flat on the glass</div><div class="ck" id="ck3"><b><svg viewBox="0 0 44 44" width="44" height="44" style="position:static"><path d="M11 22 L19 30 L33 14" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></b>Foam squashed about half</div></div>
+
+<div id="cap"><div id="capN">STEP 1</div><div id="capB"><div id="capT"></div><div id="capS"></div></div></div>
+<div id="bar"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const C=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const E=x=>{x=C(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const P=(t,a,b)=>E((t-a)/(b-a));
+const L=(a,b,k)=>a+(b-a)*k;
+const W=(t,a,b,f=.5)=>C(Math.min((t-a)/f,(b-t)/f));
+const DUR=57;
+
+/* keyframe helper: list of [t, value...] -> interpolated with ease between keys */
+function K(t,keys){if(t<=keys[0][0])return keys[0].slice(1);for(let i=1;i<keys.length;i++){if(t<=keys[i][0]){const a=keys[i-1],b=keys[i];const k=E((t-a[0])/(b[0]-a[0]));return a.slice(1).map((v,j)=>L(v,b[j+1],k));}}return keys[keys.length-1].slice(1);}
+
+function ik(S,T,a,b,pref){const dx=T[0]-S[0],dy=T[1]-S[1];let d=Math.hypot(dx,dy);d=C(d,Math.abs(a-b)+1,a+b-.5);const th=Math.atan2(dy,dx);const al=Math.acos(C((a*a+d*d-b*b)/(2*a*d),-1,1));
+ const c1=[S[0]+a*Math.cos(th+al),S[1]+a*Math.sin(th+al)],c2=[S[0]+a*Math.cos(th-al),S[1]+a*Math.sin(th-al)];const J=pref(c1,c2)?c1:c2;
+ const ux=T[0]-J[0],uy=T[1]-J[1],u=Math.hypot(ux,uy)||1;return [J,[J[0]+b*ux/u,J[1]+b*uy/u]];}
+const seg=(A,B,w,c)=>`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+
+function person(px,c,hn,hf,lean=0){
+  const hip=[px,602+c*175], sh=[px-12-lean,hip[1]-215], head=[sh[0]-10-lean*.3,sh[1]-72];
+  const fF=[px-55,972], fB=[px+40,972];
+  const kneePref=(a,b)=>a[0]<b[0];
+  const [kF,aF]=ik(hip,fF,192,192,kneePref), [kB,aB]=ik(hip,fB,192,192,kneePref);
+  const elbowPref=(a,b)=>a[1]>b[1];
+  const [eN,wN]=ik(sh,hn,142,132,elbowPref), [eF,wF]=ik([sh[0]+8,sh[1]+4],hf,142,132,elbowPref);
+  const far=`${seg(hip,kB,48,'#1E3A46')}${seg(kB,aB,42,'#1E3A46')}<ellipse cx="${aB[0]-12}" cy="${aB[1]+4}" rx="34" ry="13" fill="#141414"/>
+   ${seg([sh[0]+8,sh[1]+4],eF,34,'#1F7A70')}${seg(eF,wF,28,'#D9A982')}<circle cx="${wF[0]}" cy="${wF[1]}" r="15" fill="#D9A982"/>`;
+  const body=`${seg(hip,sh,84,'#2A9D8F')}<rect x="${hip[0]-44}" y="${hip[1]-20}" width="88" height="40" rx="18" fill="#264653"/>
+   ${seg([sh[0]-4,sh[1]-10],[head[0]+4,head[1]+40],24,'#F1C7A0')}<circle cx="${head[0]}" cy="${head[1]}" r="50" fill="#F1C7A0"/>
+   <path d="M${head[0]-48} ${head[1]-6} Q${head[0]-40} ${head[1]-62} ${head[0]+8} ${head[1]-56} Q${head[0]+58} ${head[1]-48} ${head[0]+50} ${head[1]+12} Q${head[0]+30} ${head[1]-14} ${head[0]+10} ${head[1]-20} Q${head[0]-20} ${head[1]-22} ${head[0]-48} ${head[1]-6}Z" fill="#2B2D42"/>
+   <circle cx="${head[0]-30}" cy="${head[1]+2}" r="5" fill="#2B2D42"/>`;
+  const near=`${seg(hip,kF,50,'#264653')}${seg(kF,aF,44,'#264653')}<ellipse cx="${aF[0]-12}" cy="${aF[1]+4}" rx="36" ry="14" fill="#1D1D1D"/>
+   ${seg(sh,eN,36,'#2A9D8F')}${seg(eN,wN,30,'#F1C7A0')}<circle cx="${wN[0]}" cy="${wN[1]}" r="16" fill="#F1C7A0"/>`;
+  $('farP').innerHTML=far+body; $('nearP').innerHTML=near;
+}
+
+function device(x,y,r){
+  $('dev').innerHTML=`<g transform="translate(${x} ${y}) rotate(${r})" filter="url(#shs)">
+   <rect x="-46" y="50" width="7" height="26" fill="#7F5539"/><rect x="39" y="50" width="7" height="26" fill="#7F5539"/>
+   <rect x="-40" y="48" width="24" height="373" rx="4" fill="url(#wood)"/><rect x="-16" y="48" width="8" height="373" fill="#111827"/>
+   <rect x="8" y="48" width="8" height="373" fill="#111827"/><rect x="16" y="48" width="24" height="373" rx="4" fill="url(#wood)"/>
+   <path d="M-48 76 V12 Q-48 0 -36 0 H36 Q48 0 48 12 V76" fill="none" stroke="url(#metal)" stroke-width="10" stroke-linejoin="round"/>
+   <path d="M-48 76 V12 Q-48 0 -36 0 H36 Q48 0 48 12 V76" fill="none" stroke="#6B7584" stroke-width="1.5"/>
+  </g>`;
+}
+function knob(x,y,spin,ins){ // x,y = shaft centre at inner leg face when inserted
+  const sx=ins?x-46:x+10;
+  let ridges='';for(let i=0;i<4;i++){const o=((i*10+spin)%40);ridges+=`<line x1="${x+46}" y1="${y-20+o}" x2="${x+84}" y2="${y-20+o}" stroke="#B66C12" stroke-width="3" opacity="${o<2||o>38?0:1}"/>`;}
+  return `<g filter="url(#shs)"><rect x="${sx}" y="${y-5}" width="${x+46-sx}" height="10" fill="url(#metal)"/><rect x="${x+44}" y="${y-22}" width="42" height="44" rx="10" fill="url(#knob)"/>${ridges}</g>`;
+}
+
+const steps=[
+ [4,10,'STEP 1','Tie the safety cord first','Strap to a heavy indoor anchor — before it leaves your hands.'],
+ [10,19,'STEP 2','Lift it up and over','Outside leg goes over the handrail. Lower it onto the rail.'],
+ [19,25,'STEP 3','Line it up with the gap','Slide sideways until you see the gap through both holes.'],
+ [25,35,'STEP 4','Twist the knobs — bottom, then middle','Push each knob through the gap into its T-nut. Hand-tight only.'],
+ [35,39,'STEP 5','Check it','Give it a gentle shake. Nothing should move.'],
+ [39,47,'STEP 6','Let the robots work','Inside and outside — each robot bumps a leg and turns back.'],
+ [47,52,'STEP 7','Remove after cleaning','Unscrew both knobs, lift it off, store it indoors.'],
+];
+
+const RT=539, DY=529, DX=880;
+function render(t){
+  $('title').style.opacity=W(t,-1,4,.45);
+  $('side').style.opacity=Math.max(W(t,3.6,19.4,.45),W(t,24.6,39.4,.45),W(t,46.6,52.4,.45));
+  $('front').style.opacity=W(t,18.6,25.4,.45);
+  $('top').style.opacity=W(t,38.6,47.4,.45);
+  $('end').style.opacity=W(t,51.6,DUR+1,.45);
+  $('bar').style.width=(t/DUR*100)+'%';
+  const st=steps.find(s=>t>=s[0]&&t<s[1]);
+  if(st){$('capN').textContent=st[2];$('capT').textContent=st[3];$('capS').textContent=st[4];$('cap').style.opacity=W(t,st[0],st[1],.35);$('cap').style.transform=`translateY(${(1-C((t-st[0])/.5))*20}px)`;}else $('cap').style.opacity=0;
+
+  /* ---------- side scene state ---------- */
+  let dx,dy,dr,px,c,hn,hf,lean=0;
+  // device path
+  [dx,dy,dr]=K(t,[[4,1120,470,0],[10.4,1120,470,0],[12.4,1120,90,-4],[14.8,DX,90,0],[17.4,DX,DY,0],[47.6,DX,DY,0],[49,DX,90,0],[50.2,1120,90,-4],[51.4,1120,470,0]]);
+  if(t>=35&&t<39){dr=Math.sin((t-35.4)*14)*0.6*C(1-(t-35.4)/2.2)*(t>35.4?1:0);}
+  [px,c]=K(t,[[4,1230,0],[12.6,1230,0],[14.8,1015,0],[17.6,1015,0],[18.6,1060,0],[25,1060,0],[26.2,1110,1],[29.6,1110,1],[30.6,1080,.55],[33.8,1080,.55],[35,1060,0],[47,1060,0],[47.8,1015,0],[49.2,1015,0],[50.4,1230,0]]);
+  // hands
+  const onLeg=(o)=>[dx+30*Math.cos(dr*Math.PI/180)-o*Math.sin(dr*Math.PI/180),dy+o*Math.cos(dr*Math.PI/180)+30*Math.sin(dr*Math.PI/180)];
+  hn=onLeg(210); hf=onLeg(130);
+  if(t>=5.6&&t<9){const k=W(t,5.6,9,.6);hf=[L(hf[0],dx+4,k),L(hf[1],dy+6,k)];}
+  if(t>=15.2&&t<17.6){const k=P(t,15.2,16);hn=[L(hn[0],dx+40,k),L(hn[1],dy+40,k)];hf=[L(hf[0],dx+20,k),L(hf[1],dy+8,k)];}
+  const rest=[[px-70,660],[px-40,640]];
+  if(t>=17.6&&t<25.2){const k=P(t,17.6,18.4);hn=[L(dx+40,rest[0][0],k),L(dy+40,rest[0][1],k)];hf=[L(dx+20,rest[1][0],k),L(dy+8,rest[1][1],k)];}
+  // knobs
+  const kb=[DX+40,DY+390], km=[DX+40,DY+235];
+  let kh='';
+  const knobAt=(tgt,a)=>{ // a = start time of this knob
+    const pocket=[px-60,700+c*120];
+    if(t<a) return null;
+    const k=P(t,a,a+1.1); const pos=[L(pocket[0],tgt[0],k),L(pocket[1],tgt[1],k)];
+    const ins=t>a+1.1; const spin=ins?P(t,a+1.1,a+2.9)*160:0; return {pos,ins,spin};};
+  let handOverride=null;
+  if(t>=25&&t<47.8){
+    const b=knobAt(kb,26.3), m=knobAt(km,30.7);
+    const removing=t>=47;const ro=removing?C((t-47)/.7):0;
+    [b,m].forEach((o,i)=>{if(!o)return;const x=o.pos[0]+ro*60;kh+=`<g opacity="${1-ro}">${knob(x,o.pos[1],o.spin,o.ins&&!removing)}</g>`;});
+    if(b&&t<29.4) handOverride=[b.pos[0]+66,b.pos[1]];
+    else if(m&&t>=30.7&&t<33.8) handOverride=[m.pos[0]+66,m.pos[1]];
+    // spin arrows
+    [[b,26.3,kb],[m,30.7,km]].forEach(([o,a,p])=>{if(o&&t>a+1.1&&t<a+3.1){kh+=`<path d="M${p[0]+110} ${p[1]-34} A40 40 0 1 1 ${p[0]+70} ${p[1]+38}" fill="none" stroke="#F2A541" stroke-width="6" stroke-linecap="round"/><path d="M${p[0]+58} ${p[1]+30} L${p[0]+74} ${p[1]+50} L${p[0]+84} ${p[1]+28} Z" fill="#F2A541"/>`;}});
+  }
+  if(t>=26.3&&t<34){ if(handOverride){hn=handOverride;} else hn=[px-70,640+c*150]; hf=[px-30,620+c*160];}
+  if(t>=25&&t<26.3){hn=[px-70,640+c*150];hf=[px-30,620+c*160];}
+  if(t>=34&&t<35.2){hn=[px-70,660];hf=[px-40,640];}
+  if(t>=35&&t<39){const k=P(t,35,35.4);const g=onLeg(170);hn=[L(px-70,g[0],k),L(660,g[1],k)];hf=[px-40,640];}
+  if(t>=39&&t<47){hn=[px-70,660];hf=[px-40,640];}
+  if(t>=47&&t<47.8){const k=P(t,47,47.8);const g=[dx+40,dy+40];hn=[L(px-70,g[0],k),L(660,g[1],k)];hf=[L(px-40,dx+20,k),L(640,dy+8,k)];}
+  if(t>=47.8&&t<49.2){hn=[dx+40,dy+40];hf=[dx+20,dy+8];}
+  if(t>=49.2&&t<51.6){const k=P(t,49.2,49.8);const a=onLeg(210),b=onLeg(130);hn=[L(dx+40,a[0],k),L(dy+40,a[1],k)];hf=[L(dx+20,b[0],k),L(dy+8,b[1],k)];}
+  if(t>=10.4&&t<=12.6) lean=-6*P(t,10.4,12.4);
+  device(dx,dy,dr); $('knobs').innerHTML=kh; person(px,c,hn,hf,lean);
+  // cord
+  const cr=C((t-5.6)/2.4);
+  if(t>=5.6){const sx=dx,sy=dy;const ex=1655,ey=880;const mx=(sx+ex)/2,my=Math.max(sy,ey)+60;
+    const d=`M${sx} ${sy} C ${sx+30} ${sy-80}, ${mx} ${my}, ${ex} ${ey}`;$('cord').setAttribute('d',d);$('cord').setAttribute('stroke-dasharray','3000');$('cord').setAttribute('stroke-dashoffset',3000*(1-cr));$('cord').style.opacity=1;} else $('cord').style.opacity=0;
+  let fx='';
+  if(t>=6&&t<9.2){fx+=`<g opacity="${W(t,6,9.2,.3)}"><circle cx="${dx}" cy="${dy}" r="26" fill="none" stroke="#E85D75" stroke-width="6"/><text x="${dx-40}" y="${dy-46}" text-anchor="end" font-size="28" font-weight="800" fill="#B8324F">knot</text></g>`;}
+  if(t>=12.4&&t<15.4){fx+=`<g opacity="${W(t,12.4,15.4,.3)}"><path d="M1040 150 Q960 100 900 150" stroke="#F2A541" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M908 128 L888 160 L924 162 Z" fill="#F2A541"/><text x="1080" y="140" font-size="30" font-weight="800" fill="#0E1A2B">over the rail</text></g>`;}
+  if(t>=16.8&&t<19){fx+=`<g opacity="${W(t,16.8,19,.3)}"><circle cx="${DX}" cy="${DY+10}" r="70" fill="none" stroke="#2A9D8F" stroke-width="7"/><text x="${DX+90}" y="${DY-40}" font-size="30" font-weight="800" fill="#0E1A2B">sits on the rail</text></g>`;}
+
+  if(t>=26.6&&t<34){const isB=t<30.4;const a=isB?26.3:30.7;const op=isB?W(t,26.6,30.2,.3):W(t,30.9,34,.3);
+    const sp=P(t,a+1.1,a+2.9);const ins=t>a+1.1;const kx=ins?0:L(120,0,P(t,a,a+1.1));const cx=1360,cy=300;
+    let rid='';for(let j=0;j<5;j++){const o=((j*16+sp*300)%80);rid+=`<line x1="${cx+78+kx}" y1="${cy-40+o}" x2="${cx+150+kx}" y2="${cy-40+o}" stroke="#B66C12" stroke-width="4"/>`;}
+    fx+=`<g opacity="${op}"><line x1="${cx-150}" y1="${cy+90}" x2="${DX+40}" y2="${isB?DY+390:DY+235}" stroke="#F2A541" stroke-width="4" stroke-dasharray="10 8"/>
+     <circle cx="${cx}" cy="${cy}" r="190" fill="#F6F4EF" stroke="#F2A541" stroke-width="8" filter="url(#sh)"/>
+     <clipPath id="ic"><circle cx="${cx}" cy="${cy}" r="182"/></clipPath><g clip-path="url(#ic)"><g transform="translate(${cx} ${cy}) scale(.78) translate(${-cx-10} ${-cy})">
+      <rect x="${cx-150}" y="${cy-200}" width="60" height="400" fill="url(#wood)"/><rect x="${cx-90}" y="${cy-200}" width="18" height="400" fill="#111827"/>
+      <rect x="${cx-72}" y="${cy-200}" width="34" height="400" fill="url(#glassV)" stroke="#86BCDC"/>
+      <rect x="${cx-38}" y="${cy-200}" width="18" height="400" fill="#111827"/><rect x="${cx-20}" y="${cy-200}" width="60" height="400" fill="url(#wood)"/>
+      <rect x="${cx-160}" y="${cy-18}" width="26" height="36" fill="#7F5539"/>
+      <rect x="${cx-150+kx}" y="${cy-9}" width="230" height="18" fill="url(#metal)"/>
+      <rect x="${cx+76+kx}" y="${cy-44}" width="76" height="88" rx="16" fill="url(#knob)"/>${rid}
+      ${ins?`<path d="M${cx+160} ${cy-62} A70 70 0 1 1 ${cx+100} ${cy+70}" fill="none" stroke="#2A9D8F" stroke-width="8" stroke-linecap="round" opacity="${sp<1?1:0}"/>`:''}
+     </g></g>
+     <text x="${cx}" y="${cy-215}" text-anchor="middle" font-size="30" font-weight="900" fill="#0E1A2B">${isB?'1 · BOTTOM KNOB':'2 · MIDDLE KNOB'}</text>
+     <text x="${cx}" y="${cy+240}" text-anchor="middle" font-size="26" font-weight="700" fill="#2A9D8F">${sp>=1?'✓ Hand-tight':(ins?'Twist clockwise':'Push through the gap')}</text></g>`;}
+  $('fx').innerHTML=fx;
+
+  /* ---------- front view ---------- */
+  const off=K(t,[[19.6,170],[22.6,0]])[0]+(t>22.6&&t<23.2?Math.sin((t-22.6)*20)*6*(1-(t-22.6)/.6):0);
+  $('fdev').setAttribute('transform',`translate(${960+off} 0)`);
+  [['h1','c1c',560],['h2','c2c',790]].forEach(([h,cc,y])=>{$(h).setAttribute('cx',960+off);$(h).setAttribute('cy',y);$(cc).setAttribute('cx',960+off);$(cc).setAttribute('cy',y);});
+  $('slideArrow').style.opacity=W(t,19.6,22.4,.3);
+  $('mag').style.opacity=W(t,22.8,25,.3);
+
+  /* ---------- checks ---------- */
+  $('checks').style.opacity=W(t,35.6,39,.3);
+  ['ck1','ck2','ck3'].forEach((id,i)=>{const k=C((t-35.8-i*.5)/.35);$(id).style.opacity=k;$(id).style.transform=`translateX(${(1-k)*40}px)`;});
+
+  /* ---------- robots ---------- */
+  const bob=(a)=>{if(t<a)return 0;const b=a+1.8,cc=b+.35,d=cc+1.7;if(t<b)return P(t,a,b);if(t<cc)return 1;if(t<d)return 1-P(t,cc,d);return 0;};
+  const o=bob(39.8)+bob(43.6), i=bob(41)+bob(44.6);
+  $('rO').setAttribute('transform',`translate(${L(330,508,o)} 388)`);
+  $('rI').setAttribute('transform',`translate(${L(1210,1032,i)} 574)`);
+  $('bO').style.opacity=o>.97?1:0; $('bI').style.opacity=i>.97?1:0;
+}
+window.render=render; window.DUR=DUR; render(0);
+</script>
+</body>
+</html>
