@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How to build U-GUARD</title>
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#F6F4EF;font-family:"Inter","Helvetica Neue","Liberation Sans","DejaVu Sans",Arial,sans-serif}
+  svg{position:absolute;inset:0;width:1920px;height:1080px}
+  svg text{font-family:inherit}
+  .layer{position:absolute;inset:0;opacity:0}
+  #cap{position:absolute;left:64px;top:44px;display:flex;align-items:stretch;border-radius:22px;overflow:hidden;box-shadow:0 20px 50px rgba(14,26,43,.25);opacity:0}
+  #capN{background:#F2A541;color:#0E1A2B;font-weight:900;font-size:30px;letter-spacing:.08em;padding:22px 30px;display:flex;align-items:center}
+  #capB{background:rgba(14,26,43,.95);color:#F6F4EF;padding:16px 32px}
+  #capT{font-size:40px;font-weight:800;line-height:1.15}
+  #capS{font-size:26px;color:#B9C6D6;margin-top:6px}
+  .card{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#F6F4EF;background:radial-gradient(1200px 800px at 70% 30%,#1D3557 0%,#0E1A2B 62%)}
+  .logo{font-size:170px;font-weight:900;letter-spacing:-.03em;line-height:1}
+  .logo i{font-style:normal;color:#F2A541}
+  .kick{font-size:30px;font-weight:800;letter-spacing:.2em;color:#F2A541;text-transform:uppercase;margin-bottom:18px}
+  .sub{font-size:40px;color:#B9C6D6;margin-top:22px}
+  .chips{display:flex;gap:18px;margin-top:44px}
+  .chip{font-size:28px;font-weight:700;border:2px solid #F2A541;color:#F2A541;border-radius:999px;padding:10px 26px}
+  .fine{font-size:24px;color:#8C9AB0;margin-top:56px}
+  #bar{position:absolute;left:0;top:0;height:6px;background:linear-gradient(90deg,#F2A541,#5BB8E8)}
+</style>
+</head>
+<body>
+<svg viewBox="0 0 1920 1080">
+  <defs>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0 H0 V48" fill="none" stroke="#E4DFD3" stroke-width="1.5"/></pattern>
+    <linearGradient id="wood" x1="0" x2="1"><stop offset="0" stop-color="#B9783E"/><stop offset=".45" stop-color="#ECBB80"/><stop offset="1" stop-color="#B9783E"/></linearGradient>
+    <linearGradient id="woodH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ECBB80"/><stop offset=".55" stop-color="#D9A066"/><stop offset="1" stop-color="#B9783E"/></linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1F4F8"/><stop offset=".5" stop-color="#B8C1CD"/><stop offset="1" stop-color="#8D97A5"/></linearGradient>
+    <linearGradient id="metalV" x1="0" x2="1"><stop offset="0" stop-color="#7F8A99"/><stop offset=".5" stop-color="#F1F4F8"/><stop offset="1" stop-color="#7F8A99"/></linearGradient>
+    <linearGradient id="rail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5B6472"/><stop offset="1" stop-color="#262C36"/></linearGradient>
+    <linearGradient id="glassV" x1="0" x2="1"><stop offset="0" stop-color="#9ED6F5" stop-opacity=".75"/><stop offset=".5" stop-color="#E3F4FD" stop-opacity=".9"/><stop offset="1" stop-color="#9ED6F5" stop-opacity=".75"/></linearGradient>
+    <linearGradient id="knob" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD08A"/><stop offset="1" stop-color="#D88A1E"/></linearGradient>
+    <linearGradient id="tool" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3D8BD9"/><stop offset="1" stop-color="#1F5FA8"/></linearGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#0E1A2B" flood-opacity=".22"/></filter>
+    <filter id="shs" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#0E1A2B" flood-opacity=".28"/></filter>
+  </defs>
+  <rect width="1920" height="1080" fill="#F6F4EF"/>
+  <rect width="1920" height="1080" fill="url(#grid)"/>
+  <g id="stage"></g>
+</svg>
+
+<div id="title" class="layer card"><div class="kick">Build guide</div><div class="logo">U<i>-</i>GUARD</div><div class="sub">Make it yourself in about two hours.</div><div class="chips"><div class="chip">About ฿280–580</div><div class="chip">Common tools</div><div class="chip">No drilling into glass</div></div></div>
+<div id="end" class="layer card"><div class="kick">Built</div><div class="logo" style="font-size:120px">Ready to <i>install</i>.</div><div class="sub">Let the foam glue set overnight, then follow the installation guide.</div><div class="fine">Concept design — not a tested product. Measure your own glass and handrail before cutting.<br>Tether the rail and the robot to an indoor anchor. Never lean over the railing.</div></div>
+
+<div id="cap"><div id="capN">STEP 1</div><div id="capB"><div id="capT"></div><div id="capS"></div></div></div>
+<div id="bar"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const C=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const E=x=>{x=C(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const P=(u,a,b)=>E((u-a)/(b-a));
+const L=(a,b,k)=>a+(b-a)*k;
+const W=(t,a,b,f=.5)=>C(Math.min((t-a)/f,(b-t)/f));
+const F='font-family="Inter, Arial, sans-serif"';
+const txt=(x,y,s,o={})=>`<text x="${x}" y="${y}" ${F} font-size="${o.size||30}" font-weight="${o.w||800}" fill="${o.c||'#0E1A2B'}" text-anchor="${o.a||'start'}" opacity="${o.op??1}">${s}</text>`;
+const pop=(u,a)=>C((u-a)/.4);
+const dimV=(x,y1,y2,lab,k,side=1)=>{const y=L(y1,y2,k);return `<g opacity="${k>0?1:0}"><line x1="${x}" y1="${y1}" x2="${x}" y2="${y}" stroke="#E85D75" stroke-width="4"/><line x1="${x-14}" y1="${y1}" x2="${x+14}" y2="${y1}" stroke="#E85D75" stroke-width="4"/>${k>=1?`<line x1="${x-14}" y1="${y2}" x2="${x+14}" y2="${y2}" stroke="#E85D75" stroke-width="4"/>`:''}${txt(x+side*26,(y1+y2)/2+12,lab,{c:'#B8324F',a:side>0?'start':'end',op:C((k-.6)/.4)})}</g>`;};
+const dimH=(y,x1,x2,lab,k,above=1)=>{const x=L(x1,x2,k);return `<g opacity="${k>0?1:0}"><line x1="${x1}" y1="${y}" x2="${x}" y2="${y}" stroke="#E85D75" stroke-width="4"/><line x1="${x1}" y1="${y-14}" x2="${x1}" y2="${y+14}" stroke="#E85D75" stroke-width="4"/>${k>=1?`<line x1="${x2}" y1="${y-14}" x2="${x2}" y2="${y+14}" stroke="#E85D75" stroke-width="4"/>`:''}${txt((x1+x2)/2,y-above*22+(above<0?34:0),lab,{c:'#B8324F',a:'middle',op:C((k-.6)/.4)})}</g>`;};
+const tick=(x,y,s,k)=>`<g opacity="${k}" transform="translate(${(1-k)*40} 0)"><rect x="${x}" y="${y}" width="${s.length*17+110}" height="70" rx="18" fill="#FBFBF8" filter="url(#sh)"/><circle cx="${x+40}" cy="${y+35}" r="20" fill="#2A9D8F"/><path d="M${x+30} ${y+35} L${x+37} ${y+43} L${x+51} ${y+27}" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${txt(x+76,y+46,s,{size:28})}</g>`;
+const note=(x,y,lines,k)=>`<g opacity="${k}"><rect x="${x}" y="${y}" width="560" height="${40+lines.length*52}" rx="22" fill="#0E1A2B" filter="url(#sh)"/>${lines.map((l,i)=>txt(x+32,y+62+i*52,l,{c:i==0?'#F2A541':'#F6F4EF',size:i==0?28:30,w:i==0?900:700})).join('')}</g>`;
+
+/* horizontal batten */
+const batten=(x,y,w,h=64,op=1)=>`<g opacity="${op}" filter="url(#shs)"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="url(#woodH)"/><path d="M${x+40} ${y+20} Q${x+w*.3} ${y+12} ${x+w*.55} ${y+24} T${x+w-30} ${y+18}" stroke="#C28A52" stroke-width="2" fill="none" opacity=".7"/><path d="M${x+60} ${y+44} Q${x+w*.4} ${y+52} ${x+w*.7} ${y+40}" stroke="#C28A52" stroke-width="2" fill="none" opacity=".6"/></g>`;
+
+/* ---------------- scenes ---------------- */
+const S=[];
+// 1 MEASURE
+S.push({d:8,step:['STEP 1','Measure four numbers','They decide every cut. Write them down.'],f:u=>{
+  let s=`<g filter="url(#sh)"><rect x="830" y="796" width="200" height="44" fill="#8D97A5"/><rect x="920" y="300" width="22" height="500" fill="url(#glassV)" stroke="#86BCDC" stroke-width="2"/><rect x="870" y="236" width="124" height="66" rx="12" fill="url(#rail)"/></g>`;
+  s+=txt(931,880,'glass section',{size:24,c:'#5B6577',a:'middle',w:700});
+  s+=dimV(1090,302,796,'H  glass height',P(u,.5,1.6));
+  s+=dimH(990,920,942,'',P(u,1.9,2.6));
+  s+=`<g opacity="${C((u-2.4)/.4)}"><path d="M931 980 V820" stroke="#E85D75" stroke-width="3" stroke-dasharray="8 6"/>${txt(931,1040,'t  glass thickness',{c:'#B8324F',a:'middle'})}</g>`;
+  s+=dimH(196,870,994,'W  handrail width',P(u,3.1,3.9));
+  s+=dimV(800,236,302,'R  rail height',P(u,4.2,4.9),-1);
+  s+=note(1330,360,['WHAT THEY SET','Legs  =  H − 3 mm','Knob thread  ≥  t + 45 mm','Strap  =  W + 2 × (R + 60) mm','Gap must be ≥ 9.5 mm'],C((u-5.2)/.5));
+  return s;}});
+// 2 PARTS
+S.push({d:7,step:['STEP 2','Get the parts','About ฿280–580 for one gap. Everything is common hardware.'],f:u=>{
+  const items=[
+   [420,380,'2 × pine batten','1" × ½", 1 m+',k=>batten(-170,-40,340,30)+batten(-170,6,340,30)],
+   [960,380,'Aluminium flat bar','25 × 3 mm, ~40 cm',k=>`<rect x="-170" y="-12" width="340" height="24" rx="4" fill="url(#metal)" stroke="#8D97A5" filter="url(#shs)"/>`],
+   [1500,380,'2 × M6 T-nut','for the outside leg',k=>[-50,50].map(x=>`<g transform="translate(${x} 0)" filter="url(#shs)"><rect x="-34" y="-34" width="68" height="12" rx="3" fill="#A3ACB8"/><rect x="-14" y="-22" width="28" height="56" fill="#B8C1CD"/><path d="M-34 -22 L-40 -6 M34 -22 L40 -6" stroke="#8D97A5" stroke-width="5"/></g>`).join('')],
+   [420,740,'2 × M6 knob','thread ≥ t + 45 mm',k=>[-55,55].map(x=>`<g transform="translate(${x} 0)" filter="url(#shs)"><rect x="-8" y="-70" width="16" height="90" fill="url(#metalV)"/><rect x="-36" y="10" width="72" height="56" rx="14" fill="url(#knob)"/></g>`).join('')],
+   [960,740,'SCG Noise Zeal foam','20 × 8 mm tape',k=>`<g filter="url(#shs)"><circle r="70" fill="#1D2433"/><circle r="28" fill="#F6F4EF"/><rect x="0" y="42" width="190" height="28" fill="#1D2433"/></g>`],
+   [1500,740,'Screws + cord + tape','4 wood screws, 3 m cord',k=>`<g filter="url(#shs)"><path d="M-150 0 C -100 -60, -40 60, 10 0 S 90 -40, 130 10" fill="none" stroke="#E85D75" stroke-width="8" stroke-linecap="round"/>${[-120,-80,-40].map(x=>`<g transform="translate(${x+150} 40) rotate(-20)"><rect x="-4" y="-30" width="8" height="50" fill="#8D97A5"/><rect x="-12" y="-36" width="24" height="8" rx="3" fill="#5B6472"/></g>`).join('')}</g>`],
+  ];
+  return items.map(([x,y,a,b,g],i)=>{const k=P(u,.4+i*.35,.9+i*.35);return `<g opacity="${k}" transform="translate(${x} ${y+(1-k)*60})"><rect x="-230" y="-130" width="460" height="300" rx="28" fill="#FBFBF8" filter="url(#sh)"/><g transform="translate(0 -20)">${g(k)}</g>${txt(0,110,a,{a:'middle',size:30})}${txt(0,148,b,{a:'middle',size:24,w:600,c:'#4A5568'})}</g>`;}).join('');}});
+// 3 CUT
+S.push({d:8,step:['STEP 3','Cut two legs to H − 3 mm','Cut one, then use it as the template for the second.'],f:u=>{
+  const cx=1380,depth=P(u,1.6,4.2)*64,drop=P(u,4.3,5.1);
+  let s=`<rect x="200" y="640" width="1520" height="40" rx="8" fill="#9C6B3F"/><rect x="230" y="680" width="40" height="300" fill="#7F5539"/><rect x="1650" y="680" width="40" height="300" fill="#7F5539"/>`;
+  s+=`<clipPath id="cl"><rect x="0" y="0" width="${cx-3}" height="1080"/></clipPath><clipPath id="cr"><rect x="${cx+3}" y="0" width="1920" height="1080"/></clipPath>`;
+  s+=`<g clip-path="url(#cl)">${batten(300,576,1300)}</g>`;
+  s+=`<g clip-path="url(#cr)" transform="translate(${drop*40} ${drop*380}) rotate(${drop*18} ${cx+110} 610)" opacity="${1-C((u-5)/.5)}">${batten(300,576,1300)}</g>`;
+  s+=`<g opacity="${C((u-.5)/.4)*(1-drop)}"><line x1="${cx}" y1="556" x2="${cx}" y2="660" stroke="#E85D75" stroke-width="5" stroke-dasharray="12 8"/></g>`;
+  s+=dimH(520,300,cx,'H − 3 mm',P(u,.6,1.4));
+  if(u>1.4&&u<4.4){const sw=Math.sin(u*14)*60;const y=576-60+depth;s+=`<g transform="translate(${cx+sw} ${y}) rotate(-28)" filter="url(#shs)"><path d="M-260 -30 H40 L40 10 H-260 Z" fill="url(#metal)" stroke="#8D97A5"/><path d="M-260 10 ${Array.from({length:20},(_,i)=>`l7.5 9 l7.5 -9`).join(' ')}" fill="#8D97A5"/><rect x="40" y="-46" width="110" height="64" rx="18" fill="url(#tool)"/></g>`;
+    s+=`<g fill="#E8C9A0">${[0,1,2,3,4].map(i=>{const a=(u*3+i*.2)%1;return `<circle cx="${cx+(i-2)*14+a*20}" cy="${640+a*120}" r="${5-a*3}" opacity="${1-a}"/>`}).join('')}</g>`;}
+  const k2=P(u,5.4,6.4);
+  s+=`<g opacity="${k2}" transform="translate(0 ${(1-k2)*80})">${batten(300,770,cx-300)}${txt(300+(cx-300)/2,880,'second leg — same length',{a:'middle',size:28,c:'#4A5568',w:700})}</g>`;
+  s+=`<g opacity="${C((u-6.6)/.4)}">${txt(cx+40,820,'Sand every edge round',{size:28,c:'#2A9D8F'})}</g>`;
+  return s;}});
+// 4 DRILL
+S.push({d:8,step:['STEP 4','Clamp both legs and drill once','Holes line up perfectly. 7 mm through both; widen the outside leg to fit the T-nut.'],f:u=>{
+  let s=`<rect x="200" y="640" width="1520" height="40" rx="8" fill="#9C6B3F"/><rect x="230" y="680" width="40" height="300" fill="#7F5539"/><rect x="1650" y="680" width="40" height="300" fill="#7F5539"/>`;
+  s+=batten(300,560,1240,40)+batten(300,598,1240,44);
+  s+=[520,1320].map(x=>`<g filter="url(#shs)"><rect x="${x-14}" y="520" width="28" height="160" rx="6" fill="#2B3445"/><rect x="${x-40}" y="510" width="80" height="22" rx="8" fill="#E85D75"/><rect x="${x-40}" y="672" width="80" height="18" rx="6" fill="#E85D75"/></g>`).join('');
+  const holes=[[920,1.0],[1460,3.4]];
+  holes.forEach(([x,a])=>{s+=`<circle cx="${x}" cy="580" r="${u>a+.3?12:6}" fill="${u>a+1.6?'#1D2433':'#E85D75'}" opacity="${C((u-.3)/.3)}"/>`;});
+  s+=dimH(470,1460,1540,'8 cm',P(u,.5,1.1));
+  s+=`<g opacity="${C((u-.6)/.4)}">${txt(920,730,'middle of the leg',{a:'middle',size:26,c:'#B8324F'})}</g>`;
+  const dx=u<3.1?920:L(920,1460,P(u,3.1,3.5));const down=u<3.1?P(u,1.0,1.6)-P(u,2.5,3.0):P(u,3.4,4.0)-P(u,4.9,5.4);
+  if(u>0.8&&u<5.8){const y=330+down*170;const spin=(u*40)%1;
+    s+=`<g transform="translate(${dx} ${y})" filter="url(#sh)"><rect x="-6" y="40" width="12" height="${90}" fill="#A3ACB8"/>${[0,1,2,3].map(i=>`<line x1="-6" y1="${50+((i*.25+spin)%1)*80}" x2="6" y2="${44+((i*.25+spin)%1)*80}" stroke="#5B6472" stroke-width="3"/>`).join('')}<rect x="-20" y="10" width="40" height="34" rx="6" fill="#2B3445"/><rect x="-60" y="-120" width="120" height="132" rx="22" fill="url(#tool)"/><rect x="-30" y="-150" width="160" height="50" rx="20" fill="url(#tool)"/><rect x="70" y="-110" width="44" height="150" rx="16" fill="#1F5FA8"/></g>`;
+    if(down>.9) s+=`<g fill="#E8C9A0">${[0,1,2,3,4,5].map(i=>{const a=(u*3+i*.17)%1;return `<circle cx="${dx+Math.cos(i*1.3)*a*60}" cy="${560-a*30}" r="${5-a*3}" opacity="${1-a}"/>`}).join('')}</g>`;}
+  s+=note(1260,200,['BIT SIZES','7 mm through both legs','Outside leg: widen to T-nut size'],C((u-5.8)/.5));
+  return s;}});
+// 5 T-NUT
+S.push({d:7,step:['STEP 5','Hammer the T-nuts into the outside leg','From the face that points away from the glass — nothing sticks out on the glass side.'],f:u=>{
+  const hits=[1.4,2.2,3.0];let seat=0;hits.forEach((h,i)=>{seat+=P(u,h,h+.12)*(i==0?.55:i==1?.3:.15);});
+  let s=`<g filter="url(#sh)"><rect x="780" y="230" width="260" height="660" rx="10" fill="url(#wood)"/><rect x="1040" y="230" width="44" height="660" fill="#141C2A"/><rect x="1084" y="230" width="44" height="660" fill="url(#glassV)" stroke="#86BCDC"/></g>`;
+  s+=`<rect x="780" y="540" width="260" height="36" fill="#7F5539" opacity=".45"/>`;
+  const x=L(560,780,P(u,.3,1.2))+seat*0;const ins=seat; const fx=L(x-110,780-22,ins)+(u<1.2?0:0);
+  const nx=u<1.2?x-130:L(650,780-20,ins);
+  s+=`<g transform="translate(${nx} 558)" filter="url(#shs)"><rect x="0" y="-80" width="20" height="160" rx="4" fill="#8D97A5"/><rect x="20" y="-28" width="190" height="56" fill="#B8C1CD"/>${[0,1,2,3,4,5].map(i=>`<line x1="${36+i*28}" y1="-28" x2="${36+i*28}" y2="28" stroke="#6B7584" stroke-width="3"/>`).join('')}<path d="M0 -80 L-10 -60 M0 80 L-10 60" stroke="#6B7584" stroke-width="6"/></g>`;
+  // hammer
+  let ang=-60;hits.forEach(h=>{if(u>h-.45&&u<h+.25){ang=u<h?L(-60,0,P(u,h-.45,h)):L(0,-60,P(u,h,h+.25));}});
+  if(u>.9&&u<3.6) s+=`<g transform="translate(${nx-40} 900) rotate(${ang})"><rect x="-14" y="-380" width="28" height="360" rx="10" fill="#B9783E"/><rect x="-70" y="-420" width="90" height="70" rx="10" fill="#5B6472"/></g>`;
+  hits.forEach(h=>{if(u>h&&u<h+.3)s+=`<g stroke="#F2A541" stroke-width="6" stroke-linecap="round" opacity="${1-(u-h)/.3}"><line x1="${nx-40}" y1="480" x2="${nx-80}" y2="440"/><line x1="${nx-40}" y1="636" x2="${nx-80}" y2="676"/><line x1="${nx-50}" y1="558" x2="${nx-100}" y2="558"/></g>`;});
+  s+=txt(640,200,'outside face',{size:28,c:'#5B6577',a:'middle'})+txt(1106,200,'glass side',{size:28,c:'#5B6577',a:'middle'});
+  s+=`<g opacity="${C((u-3.6)/.4)}">${txt(560,700,'Flange flush',{size:30,a:'end',c:'#2A9D8F'})}${txt(560,740,'with the wood',{size:30,a:'end',c:'#2A9D8F'})}${txt(1160,558,'Foam side stays flat',{size:30,c:'#2A9D8F'})}</g>`;
+  s+=tick(1160,760,'Test: knob turns smoothly',C((u-4.6)/.4));
+  return s;}});
+// 6 FOAM
+S.push({d:7,step:['STEP 6','Stick the foam on the glass face','Clean the wood with alcohol. Glue side on the wood, full length, both legs.'],f:u=>{
+  const k=P(u,1.0,3.6);const x0=300,x1=1540,xe=L(x0,x1,k);
+  let s=`<rect x="200" y="640" width="1520" height="40" rx="8" fill="#9C6B3F"/>`+batten(x0,560,x1-x0,70);
+  s+=`<rect x="${x0}" y="530" width="${xe-x0}" height="30" fill="#1D2433"/>`;
+  if(u>.6&&u<4.2){const r=L(64,30,k);s+=`<g opacity="${C((u-.6)/.3)*(1-C((u-3.8)/.4))}"><circle cx="${xe+r*.2}" cy="${530-r+30}" r="${r}" fill="#1D2433"/><circle cx="${xe+r*.2}" cy="${530-r+30}" r="${r*.4}" fill="#F6F4EF"/></g>`;}
+  s+=`<g opacity="${C((u-.2)/.4)*(1-C((u-3.6)/.3))}"><rect x="${x0-10}" y="460" width="250" height="44" rx="22" fill="#2A9D8F"/>${txt(x0+115,491,'wipe with alcohol',{size:24,c:'#fff',a:'middle'})}</g>`;
+  [920,1460].forEach((x,i)=>{const c=P(u,4.2+i*.5,4.6+i*.5);s+=`<g stroke="#F2A541" stroke-width="6" stroke-linecap="round" opacity="${c}"><line x1="${x-14}" y1="531" x2="${x+14}" y2="559"/><line x1="${x+14}" y1="531" x2="${x-14}" y2="559"/></g>`;});
+  s+=`<g opacity="${C((u-4.3)/.4)}">${txt(1190,470,'Slit a cross over each hole',{size:30,a:'middle',c:'#B76E12'})}</g>`;
+  s+=`<g opacity="${C((u-1.4)/.4)}">${txt(x0,760,'Wood',{size:26,c:'#5B6577'})}${txt(x0+120,760,'+',{size:26,c:'#5B6577'})}${txt(x0+160,760,'8 mm foam (glass side)',{size:26,c:'#1D2433'})}</g>`;
+  s+=note(1180,790,['THEN','Leave it 24 h for the glue to set'],C((u-5.4)/.5));
+  return s;}});
+// 7 BEND
+S.push({d:8,step:['STEP 7','Bend the aluminium into a U','Cut to W + 2 × (R + 60) mm. Bend 90° each side around a wood block as wide as the rail.'],f:u=>{
+  const a=P(u,2.4,4.8)*Math.PI/2, cx=960, hw=110, side=260, y=420;
+  const lx=cx-hw-side*Math.cos(a), ly=y+side*Math.sin(a), rx=cx+hw+side*Math.cos(a);
+  let s='';
+  s+=`<g opacity="${C((u-1.2)/.4)}" filter="url(#shs)"><rect x="${cx-hw+8}" y="${y+7}" width="${2*hw-16}" height="140" rx="6" fill="url(#woodH)"/>${txt(cx,y+90,'wood block',{size:24,a:'middle',c:'#5B3A1E'})}</g>`;
+  s+=`<g opacity="${C((u-1.2)/.4)}"><rect x="${cx-hw-40}" y="${y+150}" width="${2*hw+80}" height="90" rx="10" fill="#2B3445"/>${txt(cx,y+208,'vice',{size:24,a:'middle',c:'#B9C6D6'})}</g>`;
+  s+=`<path d="M${lx} ${ly} L${cx-hw} ${y} L${cx+hw} ${y} L${rx} ${ly}" fill="none" stroke="#8D97A5" stroke-width="20" stroke-linejoin="round" stroke-linecap="round" filter="url(#shs)"/>`;
+  s+=`<path d="M${lx} ${ly} L${cx-hw} ${y} L${cx+hw} ${y} L${rx} ${ly}" fill="none" stroke="#DDE3EA" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const mk=C((u-.4)/.3)*(1-C((u-2.4)/.3));
+  s+=`<g opacity="${mk}" stroke="#E85D75" stroke-width="4" stroke-dasharray="10 7"><line x1="${cx-hw}" y1="${y-50}" x2="${cx-hw}" y2="${y+40}"/><line x1="${cx+hw}" y1="${y-50}" x2="${cx+hw}" y2="${y+40}"/></g>`;
+  s+=`<g opacity="${1-C((u-5)/.3)}">${dimH(y-70,cx-hw,cx+hw,'W',P(u,.5,1.1))}</g>`;
+  s+=`<g opacity="${C((u-.6)/.4)*(1-C((u-2.2)/.3))}">${txt(cx-hw-side/2,y+60,'R + 60',{size:28,a:'middle',c:'#B8324F'})}${txt(cx+hw+side/2,y+60,'R + 60',{size:28,a:'middle',c:'#B8324F'})}</g>`;
+  if(u>2.4&&u<4.9){const k=P(u,2.4,4.8);s+=[-1,1].map(d=>`<path d="M${cx+d*(hw+200)} ${y-40+k*120} q${d*60} ${60} 0 ${140}" fill="none" stroke="#F2A541" stroke-width="8" stroke-linecap="round" opacity=".9"/>`).join('');}
+  const hk=C((u-5.2)/.4);
+  s+=`<g opacity="${hk}"><circle cx="${cx}" cy="${y}" r="6" fill="#0E1A2B"/>${[ly-30,ly-80].map(yy=>`<circle cx="${lx}" cy="${yy}" r="6" fill="#0E1A2B"/><circle cx="${rx}" cy="${yy}" r="6" fill="#0E1A2B"/>`).join('')}</g>`;
+  s+=`<g opacity="${hk}">${txt(cx,y-120,'cord hole',{size:26,a:'middle',c:'#2A9D8F'})}<line x1="${cx}" y1="${y-110}" x2="${cx}" y2="${y-16}" stroke="#2A9D8F" stroke-width="3"/>${txt(rx+70,ly-48,'2 screw holes',{size:26,c:'#2A9D8F'})}${txt(rx+70,ly-14,'each side',{size:26,c:'#2A9D8F'})}</g>`;
+  s+=`<g opacity="${C((u-4.9)/.3)*(1-hk)}">${txt(cx,y+330,'90° each side',{size:32,a:'middle'})}</g>`;
+  return s;}});
+// 8 ASSEMBLE
+S.push({d:8,step:['STEP 8','Assemble the U and the legs','Foam faces inward. Packers if the rail is wide. Two screws a side. Tie the cord.'],f:u=>{
+  const cx=960,top=260,hw=110,bot=520;
+  const lk=P(u,.4,1.6),pk=P(u,1.8,2.6);
+  let s=`<path d="M${cx-hw} ${bot} V${top+20} Q${cx-hw} ${top} ${cx-hw+20} ${top} H${cx+hw-20} Q${cx+hw} ${top} ${cx+hw} ${top+20} V${bot}" fill="none" stroke="url(#metalV)" stroke-width="16" stroke-linejoin="round" filter="url(#shs)"/>`;
+  s+=`<g opacity="${C((u-.2)/.3)}">${txt(cx,top-30,'U strap',{size:26,a:'middle',c:'#5B6577'})}</g>`;
+  const off=(1-lk)*420;
+  // packers
+  s+=`<g opacity="${pk}"><rect x="${cx-hw+8-(1-pk)*120}" y="${bot-170}" width="22" height="160" fill="#7F5539"/><rect x="${cx+hw-30+(1-pk)*120}" y="${bot-170}" width="22" height="160" fill="#7F5539"/></g>`;
+  const pl=pk*22;
+  [[-1],[1]].forEach(([d])=>{const xo=d<0?cx-hw+8+pl:cx+hw-8-pl-50;const xf=d<0?xo+50:xo-16;
+    s+=`<g transform="translate(0 ${off})" filter="url(#shs)"><rect x="${xo}" y="${bot-190}" width="50" height="560" rx="6" fill="url(#wood)"/><rect x="${xf}" y="${bot-190}" width="16" height="560" fill="#141C2A"/></g>`;});
+  s+=`<g opacity="${C((u-1.8)/.4)}">${txt(cx-hw-60,bot-80,'packer',{size:26,a:'end',c:'#7F5539'})}${txt(cx+hw+60,bot-80,'packer',{size:26,c:'#7F5539'})}</g>`;
+  s+=`<g opacity="${C((u-.8)/.4)}">${txt(cx,bot+420,'foam faces inward — the glass goes here',{size:28,a:'middle',c:'#4A5568',w:700})}<rect x="${cx-30+pl*0}" y="${bot-160}" width="60" height="520" fill="#8FD3FF" opacity=".25"/></g>`;
+  [bot-150,bot-60].forEach((yy,i)=>[-1,1].forEach(d=>{const a=2.9+i*.5+(d>0?.25:0);const k=P(u,a,a+.5);const x=cx+d*(hw+(1-k)*60);
+    s+=`<g opacity="${C((u-a)/.15)}" transform="translate(${x} ${yy}) rotate(${k*540})"><circle r="11" fill="#5B6472"/><line x1="-7" y1="0" x2="7" y2="0" stroke="#F6F4EF" stroke-width="3"/></g>`;}));
+  const ck=P(u,5.2,6.6);
+  if(u>5.2){s+=`<path d="M${cx} ${top} C ${cx+60} ${top-120}, ${cx+400} ${top-60}, ${cx+620} ${top+260}" fill="none" stroke="#E85D75" stroke-width="6" stroke-linecap="round" stroke-dasharray="900" stroke-dashoffset="${900*(1-ck)}"/>`;
+    s+=`<g opacity="${C((u-6)/.4)}">${txt(cx+640,top+300,'safety cord',{size:28,c:'#B8324F'})}${txt(cx+640,top+338,'to an indoor anchor',{size:26,c:'#4A5568',w:700})}</g>`;}
+  s+=note(240,640,['PACKER THICKNESS','≈ (W − t) ÷ 2 − 16 mm','Negative? Skip packers,','bend the U wider.'],C((u-2.6)/.5));
+  return s;}});
+// 9 TEST
+S.push({d:9,step:['STEP 9','Test fit — on the inside first','Cord tied first. Knobs bottom, then middle. Hand-tight until the foam squashes about half.'],f:u=>{
+  const cx=960,rt=300,gb=900;const sq=P(u,2.2,3.0)*.5+P(u,3.8,4.6)*.5;const fw=16-sq*7;
+  const shake=(u>5&&u<6.2)?Math.sin((u-5)*30)*2*(1-(u-5)/1.2):0;
+  let s=`<rect x="760" y="${gb}" width="400" height="40" fill="#8D97A5"/><rect x="${cx-11}" y="${rt+40}" width="22" height="${gb-rt-40}" fill="url(#glassV)" stroke="#86BCDC" stroke-width="2"/><rect x="${cx-62}" y="${rt}" width="124" height="66" rx="12" fill="url(#rail)"/>`;
+  s+=`<g transform="rotate(${shake} ${cx} ${rt})" filter="url(#shs)"><path d="M${cx-82} ${rt+170} V${rt-14} Q${cx-82} ${rt-28} ${cx-68} ${rt-28} H${cx+68} Q${cx+82} ${rt-28} ${cx+82} ${rt-14} V${rt+170}" fill="none" stroke="url(#metalV)" stroke-width="12" stroke-linejoin="round"/>`;
+  s+=`<rect x="${cx-76}" y="${rt+90}" width="14" height="80" fill="#7F5539"/><rect x="${cx+62}" y="${rt+90}" width="14" height="80" fill="#7F5539"/>`;
+  s+=`<rect x="${cx-11-fw-40}" y="${rt+70}" width="40" height="${gb-rt-76}" rx="5" fill="url(#wood)"/><rect x="${cx-11-fw}" y="${rt+70}" width="${fw}" height="${gb-rt-76}" fill="#141C2A"/>`;
+  s+=`<rect x="${cx+11}" y="${rt+70}" width="${fw}" height="${gb-rt-76}" fill="#141C2A"/><rect x="${cx+11+fw}" y="${rt+70}" width="40" height="${gb-rt-76}" rx="5" fill="url(#wood)"/></g>`;
+  [[gb-80,1.0],[ (rt+70+gb)/2 ,3.0]].forEach(([yy,a])=>{const k=P(u,a,a+.8);const x=L(cx+340,cx+11+fw+40,k);const sp=P(u,a+.8,a+1.6);
+    if(u>a) s+=`<g opacity="${C((u-a)/.2)}" filter="url(#shs)"><rect x="${x-120}" y="${yy-6}" width="${120}" height="12" fill="url(#metal)"/><rect x="${x}" y="${yy-30}" width="54" height="60" rx="12" fill="url(#knob)"/>${[0,1,2].map(i=>{const o=((i*20+sp*200)%60);return `<line x1="${x+6}" y1="${yy-30+o}" x2="${x+48}" y2="${yy-30+o}" stroke="#B66C12" stroke-width="3" opacity="${o<3||o>57?0:1}"/>`}).join('')}</g>`;
+    if(u>a+.8&&u<a+1.8) s+=`<path d="M${x+110} ${yy-40} A44 44 0 1 1 ${x+70} ${yy+44}" fill="none" stroke="#F2A541" stroke-width="6" stroke-linecap="round"/>`;});
+  s+=txt(cx-200,240,'outside',{size:26,c:'#5B6577',a:'middle'})+txt(cx+200,240,'inside',{size:26,c:'#5B6577',a:'middle'});
+  s+=`<g opacity="${C((u-.3)/.3)*(1-C((u-1.2)/.3))}">${txt(cx+200,500,'1 · bottom',{size:30,c:'#B76E12',a:'middle'})}</g><g opacity="${C((u-3)/.3)*(1-C((u-4)/.3))}">${txt(cx+200,520,'2 · middle',{size:30,c:'#B76E12',a:'middle'})}</g>`;
+  ['Hand-tight only — no wrench','Foam squashed about half','No wobble when shaken','Inside robot bumps and turns'].forEach((t,i)=>{s+=tick(1260,300+i*110,t,C((u-5.4-i*.5)/.35));});
+  return s;}});
+
+let T=4;S.forEach(s=>{s.a=T;T+=s.d;});const DUR=T+5;
+function render(t){
+  $('title').style.opacity=W(t,-1,4,.45);
+  $('end').style.opacity=W(t,DUR-5.4,DUR+1,.45);
+  $('bar').style.width=(t/DUR*100)+'%';
+  let html='',cap=null;
+  S.forEach(s=>{const u=t-s.a;if(u>-.4&&u<s.d+.4){const o=W(t,s.a-.4,s.a+s.d+.4,.4);html+=`<g opacity="${o}">${s.f(Math.max(0,u))}</g>`;if(u>=0&&u<s.d)cap=[s,u];}});
+  $('stage').innerHTML=html;
+  if(cap){const [s,u]=cap;$('capN').textContent=s.step[0];$('capT').textContent=s.step[1];$('capS').textContent=s.step[2];$('cap').style.opacity=W(u,0,s.d,.35);$('cap').style.transform=`translateY(${(1-C(u/.5))*20}px)`;}else $('cap').style.opacity=0;
+}
+window.render=render;window.DUR=DUR;render(0);
+</script>
+</body>
+</html>
